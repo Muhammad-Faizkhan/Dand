@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Dandcollection</string>
+	<string>DAN D Collection</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -76,5 +76,7 @@
 	<string>DAN D COLLECTION saves photos of your collectibles to your library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>DAN D COLLECTION shows dealers and collectors near you on the map.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>DAN D COLLECTION uses your location to show dealers and collectors near you on the map and to check you in at a nearby dealer. Location is only used while the app is open.</string>
 </dict>
 </plist>
