@@ -88,6 +88,7 @@ class AppRoutes {
   static const terms = '/terms';
   static const helpFeedback = '/help-feedback';
   static const blockedUsers = '/blocked-users';
+  static const deleteAccount = '/delete-account';
   static const thankYouFeedback = '/thank-you-feedback';
 
   // Orders

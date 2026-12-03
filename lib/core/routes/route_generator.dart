@@ -34,6 +34,7 @@ import '../../views/profile/seller_profile_screen.dart';
 import '../../views/sell/add_item_screen.dart';
 import '../../views/sell/item_form_screen.dart';
 import '../../views/settings/blocked_users_screen.dart';
+import '../../views/settings/delete_account_screen.dart';
 import '../../views/settings/help_feedback_screen.dart';
 import '../../views/settings/payment_screens.dart';
 import '../../views/settings/preference_screens.dart';
@@ -154,6 +155,7 @@ class RouteGenerator {
       AppRoutes.terms => const PolicyScreen(title: 'Terms & Conditions', url: LegalLinks.terms),
       AppRoutes.helpFeedback => const HelpFeedbackScreen(),
       AppRoutes.blockedUsers => const BlockedUsersScreen(),
+      AppRoutes.deleteAccount => const DeleteAccountScreen(),
       AppRoutes.thankYouPassword => const ThankYouScreen(
         message: 'Your password has been changed\nsuccessfully!',
         buttonLabel: 'Login',
