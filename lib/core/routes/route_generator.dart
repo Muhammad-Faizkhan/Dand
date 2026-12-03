@@ -33,6 +33,7 @@ import '../../views/profile/my_activity_screen.dart';
 import '../../views/profile/seller_profile_screen.dart';
 import '../../views/sell/add_item_screen.dart';
 import '../../views/sell/item_form_screen.dart';
+import '../../views/settings/blocked_users_screen.dart';
 import '../../views/settings/help_feedback_screen.dart';
 import '../../views/settings/payment_screens.dart';
 import '../../views/settings/preference_screens.dart';
@@ -151,6 +152,7 @@ class RouteGenerator {
       AppRoutes.privacyPolicy => const PolicyScreen(title: 'Privacy Policy'),
       AppRoutes.terms => const PolicyScreen(title: 'Terms & Condition'),
       AppRoutes.helpFeedback => const HelpFeedbackScreen(),
+      AppRoutes.blockedUsers => const BlockedUsersScreen(),
       AppRoutes.thankYouPassword => const ThankYouScreen(
         message: 'Your password has been changed\nsuccessfully!',
         buttonLabel: 'Login',

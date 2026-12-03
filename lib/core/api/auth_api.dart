@@ -13,11 +13,18 @@ class AuthApi {
     required String password,
     required String username,
     String? fullName,
+    bool acceptedTerms = false,
   }) async {
     final data = await client.post(
       '/api/auth/register',
       auth: false,
-      body: {'email': email, 'password': password, 'username': username, 'fullName': ?fullName},
+      body: {
+        'email': email,
+        'password': password,
+        'username': username,
+        'fullName': ?fullName,
+        'acceptedTerms': acceptedTerms,
+      },
     );
     await _saveTokens(data);
     return (data as Map)['devCode'] as String?;

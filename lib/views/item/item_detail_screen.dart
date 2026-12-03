@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
 import '../../controllers/collections_controller.dart';
 import '../../controllers/user_controller.dart';
+import '../../core/api/safety_api.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
@@ -14,6 +15,7 @@ import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/common.dart';
+import '../../widgets/safety_actions.dart';
 import 'get_item_sheet.dart';
 
 class ItemDetailScreen extends StatelessWidget {
@@ -181,6 +183,35 @@ class ItemDetailScreen extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 26.h),
+                  // Someone else's real chip: it can be reported (App Store / Play UGC rules).
+                  if (!mine && item.sellerId != null && (item.listingId != null || item.itemId != null)) ...[
+                    Center(
+                      child: GestureDetector(
+                        key: const Key('item-report'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => SafetyActions.report(
+                          context,
+                          target: item.listingId != null ? ReportTarget.listing : ReportTarget.item,
+                          targetId: item.listingId ?? item.itemId!,
+                          what: 'this listing',
+                          userId: item.sellerId,
+                          userName: item.seller.name,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 12.w),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.flag_outlined, size: 15.sp, color: AppColors.textSecondary),
+                              SizedBox(width: 6.w),
+                              Text('Report this listing', style: AppText.bodyDim.copyWith(fontSize: 12.8.sp)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 18.h),
+                  ],
                 ],
               ),
             ),

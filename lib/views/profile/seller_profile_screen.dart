@@ -17,6 +17,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/chip_grid_card.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../widgets/safety_actions.dart';
 import '../../core/utils/responsive.dart';
 
 /// Another collector's public profile.
@@ -40,6 +41,12 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   List<ChipItem> _wants = const [];
   bool _loading = false;
 
+  /// This viewer has blocked them: show Unblock instead of Message, and no chips.
+  bool _blockedByMe = false;
+
+  /// They have blocked this viewer (the API answers 404): show nothing about them.
+  bool _unavailable = false;
+
   bool get _live => widget.userId != null;
 
   List<ChipItem> get _items => !_live
@@ -60,9 +67,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (client == null || id == null) return;
     setState(() => _loading = true);
     try {
+      // Signed in, so the server can apply blocks both ways.
       final results = await Future.wait([
-        client.get('/api/users/$id', auth: false),
-        client.get('/api/items', auth: false, query: {'ownerId': id, 'pageSize': 100}),
+        client.get('/api/users/$id'),
+        client.get('/api/items', query: {'ownerId': id, 'pageSize': 100}),
       ]);
       final user = results[0] as Map<String, dynamic>;
       final items = ((results[1] as Map<String, dynamic>)['items'] as List<dynamic>? ?? const [])
@@ -71,13 +79,35 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       if (!mounted) return;
       setState(() {
         _user = user;
+        _blockedByMe = user['blockedByMe'] == true;
+        _unavailable = false;
         _listings = [for (final i in items) if (i['status'] != 'WANT') ChipItem.fromApiItem(i, owner: name)];
         _wants = [for (final i in items) if (i['status'] == 'WANT') ChipItem.fromApiItem(i, owner: name)];
       });
-    } on ApiException {
+    } on ApiException catch (e) {
       // Header falls back to the name we were given.
+      if (e.statusCode == 404 && mounted) setState(() => _unavailable = true);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openMenu(String name) async {
+    final id = widget.userId;
+    if (id == null) return;
+    final blocked = await SafetyActions.userMenu(context, userId: id, name: name, blockedByMe: _blockedByMe);
+    if (blocked == null || !mounted) return;
+    if (blocked) {
+      // Their thread leaves the inbox; their chips leave this screen.
+      context.read<ChatController>().forgetConversationWith(id);
+      setState(() {
+        _blockedByMe = true;
+        _listings = const [];
+        _wants = const [];
+      });
+    } else {
+      setState(() => _blockedByMe = false);
+      _load();
     }
   }
 
@@ -106,6 +136,23 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
                       ),
                       const Spacer(),
+                      if (_live && !isMe && !_unavailable) ...[
+                        GestureDetector(
+                          key: const Key('profile-safety-menu'),
+                          onTap: () => _openMenu(name),
+                          child: Container(
+                            width: 46.w,
+                            height: 46.w,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.more_horiz_rounded, size: 19.2.sp, color: AppColors.white),
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                      ],
                       Container(
                         width: 46.w,
                         height: 46.w,
@@ -165,8 +212,22 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
                   child: _live
-                      ? (isMe
+                      ? (isMe || _unavailable
                             ? const SizedBox.shrink()
+                            : _blockedByMe
+                            ? SecondaryButton(
+                                key: const Key('profile-unblock'),
+                                label: 'Unblock',
+                                height: 58.h,
+                                radius: 15.r,
+                                onTap: () async {
+                                  final id = widget.userId!;
+                                  if (await SafetyActions.unblock(context, userId: id, name: name) && mounted) {
+                                    setState(() => _blockedByMe = false);
+                                    _load();
+                                  }
+                                },
+                              )
                             : PrimaryButton(
                                 label: 'Message',
                                 height: 58.h,
@@ -228,7 +289,13 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
                     child: Text(
-                      _loading ? 'Loading…' : (_tab == 0 ? '$name has no chips listed yet.' : '$name has no wanted chips yet.'),
+                      _unavailable
+                          ? 'This profile isn’t available.'
+                          : _blockedByMe
+                          ? 'You’ve blocked $name. Unblock them to see their chips.'
+                          : _loading
+                          ? 'Loading…'
+                          : (_tab == 0 ? '$name has no chips listed yet.' : '$name has no wanted chips yet.'),
                       style: AppText.bodyDim.copyWith(fontSize: 13.6.sp),
                     ),
                   ),
