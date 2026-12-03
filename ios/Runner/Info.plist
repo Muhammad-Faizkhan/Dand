@@ -78,5 +78,9 @@
 	<string>DAN D COLLECTION shows dealers and collectors near you on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>DAN D COLLECTION uses your location to show dealers and collectors near you on the map and to check you in at a nearby dealer. Location is only used while the app is open.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

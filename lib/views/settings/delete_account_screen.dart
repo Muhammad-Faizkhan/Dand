@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/push_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
@@ -45,6 +46,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       if (auth.error != null) showAppMessage(context, auth.error!);
       return;
     }
+    // The server already dropped this phone's push token; reset local push state too.
+    try {
+      await context.read<PushController>().stop();
+    } on ProviderNotFoundException {
+      // No push in this build.
+    }
+    if (!mounted) return;
     final store = auth.storeSubscriptionAfterDelete;
     await showDialog<void>(
       context: context,

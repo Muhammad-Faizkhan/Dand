@@ -10,6 +10,7 @@ import 'controllers/rewards_controller.dart';
 import 'controllers/notifications_controller.dart';
 import 'controllers/user_controller.dart';
 import 'controllers/store_controller.dart';
+import 'controllers/push_controller.dart';
 import 'core/api/api_client.dart';
 import 'core/api/auth_api.dart';
 import 'core/api/token_store.dart';
@@ -61,6 +62,15 @@ class DanDCollectionApp extends StatelessWidget {
     final settingsCtrl = SettingsController(client: client);
     // Picks up App Store / Google Play purchases, including ones left unfinished last time.
     final storeCtrl = StoreController(client: client);
+    // Push notifications; a push that arrives while the app is open refreshes the lists it affects.
+    final pushCtrl = PushController(
+      client: client,
+      navigatorKey: _navigatorKey,
+      onForegroundMessage: (message) {
+        notifCtrl.load();
+        if (message.data['type'] == 'new_message') chatCtrl.loadConversations();
+      },
+    );
 
     void onSignedIn() {
       userCtrl.load().then((_) {
@@ -79,6 +89,7 @@ class DanDCollectionApp extends StatelessWidget {
       settingsCtrl.load();
       tradeCtrl.loadMatches();
       storeCtrl.start();
+      pushCtrl.start();
     }
 
     // If a valid session token already existed, kick off the loads now.
@@ -97,6 +108,7 @@ class DanDCollectionApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: chatCtrl),
         ChangeNotifierProvider.value(value: settingsCtrl),
         ChangeNotifierProvider.value(value: storeCtrl),
+        ChangeNotifierProvider.value(value: pushCtrl),
         ChangeNotifierProvider(create: (_) => SellController(client: client)),
         ChangeNotifierProvider(create: (_) => ProfileController(client: client)),
         ChangeNotifierProvider.value(value: collectCtrl),

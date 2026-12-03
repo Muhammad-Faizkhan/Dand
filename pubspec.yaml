@@ -28,6 +28,9 @@ dependencies:
   in_app_purchase: ^3.2.0
   # Android plan changes (upgrade/downgrade) need the Play-specific purchase params.
   in_app_purchase_android: '>=0.3.6 <0.5.0'
+  # Push notifications (Firebase Cloud Messaging; Firebase forwards to APNs on iPhone).
+  firebase_core: '>=3.6.0 <6.0.0'
+  firebase_messaging: '>=15.1.0 <18.0.0'
 
 dev_dependencies:
   flutter_test:

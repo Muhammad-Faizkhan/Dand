@@ -54,7 +54,7 @@ class ApiClient {
 
   Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
 
-  Future<dynamic> delete(String path) => _send('DELETE', path);
+  Future<dynamic> delete(String path, {Object? body}) => _send('DELETE', path, body: body);
 
   /// Multipart upload to `/api/uploads`. Returns the hosted URLs in order.
   Future<List<String>> upload(List<String> filePaths) async {

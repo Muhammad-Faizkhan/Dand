@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../controllers/auth_controller.dart';
+import '../controllers/push_controller.dart';
 import '../controllers/app_controller.dart';
 import '../controllers/user_controller.dart';
 import '../core/constants/app_colors.dart';
@@ -41,6 +42,14 @@ class SideMenu extends StatelessWidget {
       destructive: true,
     );
     if (ok != true) return;
+    // Stop this phone getting the account's pushes before the session ends.
+    PushController? push;
+    try {
+      push = context.mounted ? context.read<PushController>() : null;
+    } on ProviderNotFoundException {
+      push = null;
+    }
+    await push?.stop();
     auth.logout();
     navigator.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
   }

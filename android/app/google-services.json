@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "361214476984",
+    "project_id": "dan-d-collection",
+    "storage_bucket": "dan-d-collection.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:361214476984:android:9050b894589620fdac2a4d",
+        "android_client_info": {
+          "package_name": "com.dandcollection.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJeii1zluXhpLvowulLCaFAOUW8flmsvc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

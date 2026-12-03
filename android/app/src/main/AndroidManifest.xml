@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13+: asked at sign-in for push notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- CAMERA comes from the camera plugin (circular chip camera), which asks
          for it at runtime. image_picker sees it declared and asks for it too
          before opening the system camera, so the normal pickers keep working.
