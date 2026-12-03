@@ -30,9 +30,19 @@ class AuthApi {
     return (data as Map)['devCode'] as String?;
   }
 
-  Future<void> login(String email, String password) async {
+  /// Returns true when this sign-in cancelled a pending account deletion.
+  Future<bool> login(String email, String password) async {
     final data = await client.post('/api/auth/login', auth: false, body: {'email': email, 'password': password});
     await _saveTokens(data);
+    return (data as Map)['accountRestored'] == true;
+  }
+
+  /// Settings -> Delete Account. Signs out everywhere; the account is removed after 14 days unless
+  /// the user signs in again. Returns the store ("apple"/"google") still billing a subscription, if any.
+  Future<String?> deleteAccount(String password) async {
+    final data = await client.post('/api/users/me/delete', body: {'password': password, 'confirm': 'DELETE'});
+    await client.tokens.clear();
+    return (data as Map)['storeSubscription'] as String?;
   }
 
   Future<void> logout() async {

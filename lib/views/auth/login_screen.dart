@@ -84,7 +84,13 @@ class LoginScreen extends StatelessWidget {
                 onTap: () => submitAuth(
                   context,
                   (auth) => auth.login(),
-                  () => Navigator.pushNamedAndRemoveUntil(context, AppRoutes.main, (_) => false),
+                  () {
+                    // Signing in within 14 days of Delete Account keeps the account.
+                    if (context.read<AuthController>().accountRestored) {
+                      showAppMessage(context, 'Welcome back! Your account won’t be deleted.');
+                    }
+                    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.main, (_) => false);
+                  },
                 ),
               ),
             ),

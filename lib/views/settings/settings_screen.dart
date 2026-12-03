@@ -18,6 +18,7 @@ class SettingsScreen extends StatelessWidget {
     (Icons.description_outlined, 'Privacy Policy', AppRoutes.privacyPolicy),
     (Icons.description_outlined, 'Terms & Condition', AppRoutes.terms),
     (Icons.help_outline_rounded, 'Help & Feedback', AppRoutes.helpFeedback),
+    (Icons.person_remove_outlined, 'Delete Account', AppRoutes.deleteAccount),
   ];
 
   @override
