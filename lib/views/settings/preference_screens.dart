@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/user_api.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/legal_links.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/layout.dart';
 import '../../widgets/api_feedback.dart';
@@ -244,20 +245,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 }
 
 /// Long-form legal copy (Privacy Policy / Terms & Condition).
+/// Privacy Policy / Terms: the full text lives on dandcollection.com, opened from here.
 class PolicyScreen extends StatelessWidget {
-  const PolicyScreen({super.key, required this.title});
+  const PolicyScreen({super.key, required this.title, required this.url});
 
   final String title;
-
-  static const _copy =
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum "
-      "has been the industry's standard dummy text ever since 1966, when designers at Letraset "
-      "and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero "
-      "translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has "
-      "survived not only many decades, but also the leap into electronic typesetting, remaining "
-      "essentially unchanged. It was popularised thanks to these sheets and more recently with "
-      "desktop publishing software like Aldus PageMaker and Microsoft Word including versions of "
-      "Lorem Ipsum. ";
+  final String url;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +263,21 @@ class PolicyScreen extends StatelessWidget {
             SizedBox(height: AppLayout.top(64)),
             SettingsHeader(title: title),
             SizedBox(height: 22.h),
-            Text(_copy * 2, style: AppText.bodyDim.copyWith(fontSize: 13.6.sp, height: 1.55)),
+            Text(
+              'Our full $title is published on our website. It explains how DAN D COLLECTION works, '
+              'what you agree to by using it, and how we handle your information.',
+              style: AppText.bodyDim.copyWith(fontSize: 13.6.sp, height: 1.55),
+            ),
+            SizedBox(height: 12.h),
+            SelectableText(url, style: AppText.link.copyWith(fontSize: 12.8.sp)),
+            SizedBox(height: 24.h),
+            PrimaryButton(
+              key: const Key('policy-open'),
+              label: 'Read the $title',
+              height: 54.h,
+              radius: 15.r,
+              onTap: () => LegalLinks.open(context, url),
+            ),
             SizedBox(height: 40.h),
           ],
         ),
