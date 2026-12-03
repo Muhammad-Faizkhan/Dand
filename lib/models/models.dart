@@ -490,6 +490,7 @@ class PlanModel {
     this.buttonLabel,
     this.highlighted = false,
     this.id,
+    this.storeProductId,
   });
 
   /// A row from `GET /api/plans`, styled to match the design's tier of the same code.
@@ -517,11 +518,15 @@ class PlanModel {
       highlighted: gold,
       isCurrent: current,
       buttonLabel: current || trial ? null : 'Upgrade to $short',
+      storeProductId: json['storeProductId'] as String?,
     );
   }
 
   /// The API plan id; null for the seeded tiers.
   final int? id;
+
+  /// The App Store / Google Play subscription this plan is sold as (e.g. `dand_gold_yearly`).
+  final String? storeProductId;
 
   final String name;
   final String tier;
