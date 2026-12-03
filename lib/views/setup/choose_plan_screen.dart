@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
+import '../../controllers/app_controller.dart';
+import '../../controllers/store_controller.dart';
 import '../../controllers/user_controller.dart';
 import '../../core/api/api_client.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/legal_links.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/app_data.dart';
 import '../../core/utils/layout.dart';
 import '../../models/models.dart';
 import '../../widgets/app_background.dart';
+import '../../widgets/api_feedback.dart';
 import '../../widgets/common.dart';
 
 class ChoosePlanScreen extends StatefulWidget {
@@ -25,6 +29,15 @@ class _ChoosePlanScreenState extends State<ChoosePlanScreen> {
   List<PlanModel>? _plans;
 
   bool get showBack => widget.showBack;
+
+  bool get _storeLive {
+    try {
+      // listen: false so it can be asked during build.
+      return Provider.of<StoreController>(context, listen: false).live;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
 
   @override
   void initState() {
@@ -87,6 +100,7 @@ class _ChoosePlanScreenState extends State<ChoosePlanScreen> {
             ),
             SizedBox(height: 26.h),
             for (final plan in plans) ...[_PlanCard(plan: plan), SizedBox(height: 24.h)],
+            if (_storeLive) _StoreFooter(onRestored: _load),
             SizedBox(height: 20.h),
           ],
         ),
@@ -263,6 +277,72 @@ class _PlanCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Restore Purchases (required by Apple) and the legal links, under the plans on a phone.
+class _StoreFooter extends StatefulWidget {
+  const _StoreFooter({required this.onRestored});
+
+  final VoidCallback onRestored;
+
+  @override
+  State<_StoreFooter> createState() => _StoreFooterState();
+}
+
+class _StoreFooterState extends State<_StoreFooter> {
+  bool _busy = false;
+
+  Future<void> _restore() async {
+    final store = context.read<StoreController>();
+    setState(() => _busy = true);
+    final restored = await store.restore();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (restored > 0) {
+      context.read<UserController>().load();
+      context.read<AuctionController>().loadPlan();
+      widget.onRestored();
+      showAppMessage(context, 'Your subscription is restored.');
+    } else {
+      showAppMessage(context, store.error ?? 'No active subscription was found for this store account.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final linkStyle = AppText.link.copyWith(fontSize: 12.8.sp);
+    return Column(
+      children: [
+        GestureDetector(
+          key: const Key('restore-purchases'),
+          behavior: HitTestBehavior.opaque,
+          onTap: _busy ? null : _restore,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.h),
+            child: Text(_busy ? 'Restoring…' : 'Restore Purchases', style: AppText.h4.copyWith(fontSize: 14.sp)),
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Text(
+          'Subscriptions renew yearly until cancelled in your store account settings.',
+          textAlign: TextAlign.center,
+          style: AppText.bodyDim.copyWith(fontSize: 12.sp),
+        ),
+        SizedBox(height: 8.h),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            GestureDetector(onTap: () => LegalLinks.open(context, LegalLinks.terms), child: Text('Terms of Use', style: linkStyle)),
+            SizedBox(width: 18.w),
+            GestureDetector(
+              onTap: () => LegalLinks.open(context, LegalLinks.privacyPolicy),
+              child: Text('Privacy Policy', style: linkStyle),
+            ),
+          ],
         ),
       ],
     );
