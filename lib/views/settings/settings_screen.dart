@@ -14,6 +14,7 @@ class SettingsScreen extends StatelessWidget {
     (Icons.notifications_none_rounded, 'Push Notifications', AppRoutes.pushNotifications),
     (Icons.lock_outline_rounded, 'Change Password', AppRoutes.changePassword),
     (Icons.copy_rounded, 'Preferences', AppRoutes.tradePreferences),
+    (Icons.block_rounded, 'Blocked Users', AppRoutes.blockedUsers),
     (Icons.description_outlined, 'Privacy Policy', AppRoutes.privacyPolicy),
     (Icons.description_outlined, 'Terms & Condition', AppRoutes.terms),
     (Icons.help_outline_rounded, 'Help & Feedback', AppRoutes.helpFeedback),
