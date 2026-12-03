@@ -3,6 +3,7 @@ import '../../widgets/chip_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
+import '../../controllers/notifications_controller.dart';
 import '../../controllers/user_controller.dart';
 import '../../core/utils/format.dart';
 import '../../core/constants/app_assets.dart';
@@ -82,6 +83,8 @@ class HomeScreen extends StatelessWidget {
                 _HeaderAction(
                   asset: AppAssets.iconNotifications,
                   fallback: Icons.notifications_rounded,
+                  // Live: the dot means unread notifications. The design preview always shows it.
+                  showDot: !live || context.watch<NotificationsController>().unreadCount > 0,
                   onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
                 ),
               ],
@@ -237,11 +240,12 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({required this.asset, required this.fallback, this.onTap});
+  const _HeaderAction({required this.asset, required this.fallback, this.onTap, this.showDot = true});
 
   final String asset;
   final IconData fallback;
   final VoidCallback? onTap;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
@@ -265,19 +269,20 @@ class _HeaderAction extends StatelessWidget {
                 color: AppColors.white,
               ),
             ),
-            Positioned(
-              right: 2.w,
-              top: 2.h,
-              child: Container(
-                width: 10.w,
-                height: 10.w,
-                decoration: BoxDecoration(
-                  color: AppColors.redSolid,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.background, width: 1.5),
+            if (showDot)
+              Positioned(
+                right: 2.w,
+                top: 2.h,
+                child: Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.redSolid,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.background, width: 1.5),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

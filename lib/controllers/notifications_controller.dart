@@ -61,17 +61,34 @@ class NotificationsController extends ChangeNotifier {
     }
   }
 
+  /// The screen a notification of [type] opens, shared by the list and push taps.
+  static String? routeFor(String type) => switch (type) {
+        'trade_request' || 'trade_accepted' || 'trade_rejected' || 'trade_completed' => AppRoutes.tradeMatches,
+        'bid_outbid' || 'auction_won' => AppRoutes.myActivity,
+        'order_request' || 'order_request_accepted' || 'order_request_rejected' => AppRoutes.orderRequests,
+        'order_placed' || 'order_status' => AppRoutes.ordersPurchase,
+        'new_message' => AppRoutes.messages,
+        'wishlist_match' => AppRoutes.wishlist,
+        'subscription_started' || 'subscription_expired' => AppRoutes.choosePlan,
+        'moderation_warning' || 'moderation_suspension' => AppRoutes.helpFeedback,
+        _ => null,
+      };
+
   /// The tile the Notifications screen draws for [n].
   static AppNotification tileFor(ApiNotification n) {
-    final (icon, color, route) = switch (n.type) {
-      'trade_request' || 'trade_accepted' || 'trade_rejected' => (Icons.swap_horiz_rounded, AppColors.redSolid, AppRoutes.tradeMatches),
-      'bid_outbid' => (Icons.gavel_rounded, const Color(0xFFF5A623), AppRoutes.myActivity),
-      'auction_won' => (Icons.emoji_events_outlined, AppColors.green, AppRoutes.myActivity),
-      'order_request' || 'order_request_accepted' || 'order_request_rejected' => (Icons.request_quote_outlined, const Color(0xFF5B8DEF), AppRoutes.orderRequests),
-      'order_placed' || 'order_status' => (Icons.local_shipping_outlined, const Color(0xFF5B8DEF), AppRoutes.ordersPurchase),
-      'new_message' => (Icons.chat_bubble_outline_rounded, AppColors.green, AppRoutes.messages),
-      _ => (Icons.notifications_none_rounded, AppColors.redSolid, null),
+    final (icon, color) = switch (n.type) {
+      'trade_request' || 'trade_accepted' || 'trade_rejected' || 'trade_completed' => (Icons.swap_horiz_rounded, AppColors.redSolid),
+      'bid_outbid' => (Icons.gavel_rounded, const Color(0xFFF5A623)),
+      'auction_won' => (Icons.emoji_events_outlined, AppColors.green),
+      'order_request' || 'order_request_accepted' || 'order_request_rejected' => (Icons.request_quote_outlined, const Color(0xFF5B8DEF)),
+      'order_placed' || 'order_status' => (Icons.local_shipping_outlined, const Color(0xFF5B8DEF)),
+      'new_message' => (Icons.chat_bubble_outline_rounded, AppColors.green),
+      'wishlist_match' => (Icons.favorite_border_rounded, AppColors.redSolid),
+      'subscription_started' || 'subscription_expired' => (Icons.workspace_premium_outlined, const Color(0xFFF5A623)),
+      'moderation_warning' || 'moderation_suspension' => (Icons.report_gmailerrorred_rounded, AppColors.redSolid),
+      _ => (Icons.notifications_none_rounded, AppColors.redSolid),
     };
+    final route = routeFor(n.type);
     return AppNotification(
       title: n.title.isNotEmpty ? n.title : n.body,
       body: n.title.isNotEmpty ? n.body : '',

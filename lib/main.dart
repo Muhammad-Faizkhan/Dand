@@ -39,6 +39,7 @@ Future<void> main() async {
 }
 
 final _navigatorKey = GlobalKey<NavigatorState>();
+final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class DanDCollectionApp extends StatelessWidget {
   const DanDCollectionApp({super.key, required this.client, required this.authApi, this.signedIn = false});
@@ -66,6 +67,7 @@ class DanDCollectionApp extends StatelessWidget {
     final pushCtrl = PushController(
       client: client,
       navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       onForegroundMessage: (message) {
         notifCtrl.load();
         if (message.data['type'] == 'new_message') chatCtrl.loadConversations();
@@ -120,6 +122,7 @@ class DanDCollectionApp extends StatelessWidget {
         builder: (context, child) => MaterialApp(
           title: 'DAN D COLLECTION',
           navigatorKey: _navigatorKey,
+          scaffoldMessengerKey: _scaffoldMessengerKey,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           initialRoute: signedIn ? AppRoutes.main : AppRoutes.splash,

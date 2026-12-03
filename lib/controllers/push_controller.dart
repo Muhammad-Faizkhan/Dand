@@ -5,9 +5,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../core/api/api_client.dart';
 import '../core/routes/app_routes.dart';
 import '../firebase_options.dart';
+import 'app_controller.dart';
+import 'notifications_controller.dart';
 
 /// Push notifications through Firebase Cloud Messaging (Firebase forwards to APNs on iPhone).
 ///
@@ -15,10 +18,13 @@ import '../firebase_options.dart';
 /// (`POST /api/users/me/device-tokens`) and keeps it current. Tapping a notification opens the
 /// matching screen. On logout the token is removed so the phone stops getting this user's pushes.
 class PushController extends ChangeNotifier {
-  PushController({this.client, required this.navigatorKey, this.onForegroundMessage});
+  PushController({this.client, required this.navigatorKey, this.scaffoldMessengerKey, this.onForegroundMessage});
 
   final ApiClient? client;
   final GlobalKey<NavigatorState> navigatorKey;
+
+  /// For the in-app banner shown when a push arrives while the app is open (Android).
+  final GlobalKey<ScaffoldMessengerState>? scaffoldMessengerKey;
 
   /// Called when a push arrives while the app is open (e.g. refresh the notifications list).
   final void Function(RemoteMessage message)? onForegroundMessage;
@@ -60,7 +66,10 @@ class PushController extends ChangeNotifier {
       if (token != null) await _register(token);
       _subs.add(messaging.onTokenRefresh.listen(_register));
 
-      _subs.add(FirebaseMessaging.onMessage.listen((m) => onForegroundMessage?.call(m)));
+      _subs.add(FirebaseMessaging.onMessage.listen((m) {
+        onForegroundMessage?.call(m);
+        showInApp(m);
+      }));
       _subs.add(FirebaseMessaging.onMessageOpenedApp.listen(_open));
       final initial = await messaging.getInitialMessage();
       if (initial != null) _open(initial);
@@ -99,16 +108,54 @@ class PushController extends ChangeNotifier {
     }
   }
 
-  /// Opens the screen a notification is about.
+  /// Opens the screen a notification is about, and marks it read.
   void _open(RemoteMessage message) {
-    final type = message.data['type'] as String? ?? '';
-    final route = switch (type) {
-      'new_message' => AppRoutes.messages,
-      final t when t.startsWith('trade_') => AppRoutes.ordersTrade,
-      final t when t.startsWith('order_') => AppRoutes.ordersPurchase,
-      _ => AppRoutes.notifications,
-    };
-    navigatorKey.currentState?.pushNamed(route);
+    final data = message.data;
+    final type = data['type'] as String? ?? '';
+    final context = navigatorKey.currentContext;
+    final navigator = navigatorKey.currentState;
+    if (context == null || navigator == null) return;
+
+    final notifications = context.read<NotificationsController>();
+    final id = int.tryParse('${data['notificationId'] ?? ''}');
+    if (id != null) {
+      notifications.markRead(id).then((_) => notifications.load());
+    } else {
+      notifications.load();
+    }
+
+    // A message opens its chat when that thread is already loaded.
+    if (type == 'new_message') {
+      final conversationId = int.tryParse('${data['conversationId'] ?? ''}');
+      final threads = context.read<ChatController>().threads;
+      for (final thread in threads) {
+        if (conversationId != null && thread.conversationId == conversationId) {
+          navigator.pushNamed(AppRoutes.chat, arguments: thread);
+          return;
+        }
+      }
+    }
+    navigator.pushNamed(NotificationsController.routeFor(type) ?? AppRoutes.notifications);
+  }
+
+  /// Android doesn't show a push while the app is open (iPhone does, see start()), so show an
+  /// in-app banner instead; tapping View opens it like a tapped notification.
+  void showInApp(RemoteMessage message) {
+    if (!Platform.isAndroid) return;
+    final messenger = scaffoldMessengerKey?.currentState;
+    final title = message.notification?.title;
+    if (messenger == null || title == null || title.isEmpty) return;
+    final body = message.notification?.body;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+          content: Text(body == null || body.isEmpty ? title : '$title\n$body', maxLines: 3, overflow: TextOverflow.ellipsis),
+          action: SnackBarAction(label: 'View', onPressed: () => _open(message)),
+        ),
+      );
   }
 
   @override

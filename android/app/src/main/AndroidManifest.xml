@@ -21,6 +21,10 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${googleMapsApiKey}" />
+        <!-- Pushes without their own channel land here (created in MainActivity). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="dand_default" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
