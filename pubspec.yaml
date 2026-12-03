@@ -24,6 +24,10 @@ dependencies:
   google_maps_flutter: ^2.19.0
   # Opens the Terms and Privacy Policy pages on dandcollection.com.
   url_launcher: ^6.3.1
+  # Silver / Gold / Platinum are sold as App Store / Google Play subscriptions.
+  in_app_purchase: ^3.2.0
+  # Android plan changes (upgrade/downgrade) need the Play-specific purchase params.
+  in_app_purchase_android: '>=0.3.6 <0.5.0'
 
 dev_dependencies:
   flutter_test:
