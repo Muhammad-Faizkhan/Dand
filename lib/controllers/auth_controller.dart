@@ -106,9 +106,16 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Set when signing in cancelled a pending account deletion, so the login screen can say so.
+  bool accountRestored = false;
+
+  /// After Delete Account: the store still billing a subscription ("apple"/"google"), if any.
+  String? storeSubscriptionAfterDelete;
+
   Future<bool> login() async {
+    accountRestored = false;
     // Flip the flag before the first await so offline callers see it at once.
-    final ok = api == null || await _run((api) => api.login(_email, passwordCtrl.text));
+    final ok = api == null || await _run((api) async => accountRestored = await api.login(_email, passwordCtrl.text));
     if (ok) {
       _loggedIn = true;
       notifyListeners();
@@ -121,6 +128,18 @@ class AuthController extends ChangeNotifier {
     _loggedIn = false;
     notifyListeners();
     await api?.logout();
+  }
+
+  /// Settings -> Delete Account: the password and the typed word "DELETE", as on dandcollection.com/delete-account.
+  Future<bool> deleteAccount({required String password, required String confirm}) async {
+    if (confirm.trim() != 'DELETE') return _fail('Type DELETE to confirm.');
+    if (password.isEmpty) return _fail('Enter your password.');
+    final ok = await _run((api) async => storeSubscriptionAfterDelete = await api.deleteAccount(password));
+    if (ok) {
+      _loggedIn = false;
+      notifyListeners();
+    }
+    return ok;
   }
 
   Future<bool> register() {
