@@ -7,6 +7,7 @@ import '../../controllers/app_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/legal_links.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/layout.dart';
 import '../../widgets/api_feedback.dart';
@@ -215,7 +216,7 @@ class _TermsCheckbox extends StatelessWidget {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.terms),
+                  onTap: () => LegalLinks.open(context, LegalLinks.terms),
                   child: Text('Terms of Use', style: linkStyle),
                 ),
                 Text(
@@ -223,7 +224,7 @@ class _TermsCheckbox extends StatelessWidget {
                   style: AppText.bodySm.copyWith(fontSize: 12.sp, color: AppColors.textSecondary),
                 ),
                 GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.privacyPolicy),
+                  onTap: () => LegalLinks.open(context, LegalLinks.privacyPolicy),
                   child: Text('Privacy Policy', style: linkStyle),
                 ),
                 Text(

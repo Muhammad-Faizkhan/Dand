@@ -22,6 +22,8 @@ dependencies:
   camera: ^0.12.2
   image: ^4.12.0
   google_maps_flutter: ^2.19.0
+  # Opens the Terms and Privacy Policy pages on dandcollection.com.
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:

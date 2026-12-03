@@ -52,6 +52,7 @@ import '../../views/trading/review_confirm_screen.dart';
 import '../../views/trading/trade_matches_screen.dart';
 import '../../views/trading/trade_result_screens.dart';
 import '../../widgets/app_background.dart';
+import '../constants/legal_links.dart';
 import 'app_routes.dart';
 
 class RouteGenerator {
@@ -149,8 +150,8 @@ class RouteGenerator {
       AppRoutes.pushNotifications => const PushNotificationsScreen(),
       AppRoutes.tradePreferences => const TradePreferencesScreen(),
       AppRoutes.changePassword => const ChangePasswordScreen(),
-      AppRoutes.privacyPolicy => const PolicyScreen(title: 'Privacy Policy'),
-      AppRoutes.terms => const PolicyScreen(title: 'Terms & Condition'),
+      AppRoutes.privacyPolicy => const PolicyScreen(title: 'Privacy Policy', url: LegalLinks.privacyPolicy),
+      AppRoutes.terms => const PolicyScreen(title: 'Terms & Conditions', url: LegalLinks.terms),
       AppRoutes.helpFeedback => const HelpFeedbackScreen(),
       AppRoutes.blockedUsers => const BlockedUsersScreen(),
       AppRoutes.thankYouPassword => const ThankYouScreen(
