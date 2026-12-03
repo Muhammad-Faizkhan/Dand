@@ -35,6 +35,15 @@ class AuthController extends ChangeNotifier {
   late String _otp = api == null ? '482' : '';
   String get otp => _otp;
 
+  /// The Create Account "I agree to the Terms of Use" box. App Store and
+  /// Google Play require it for apps with user content, so sign-up waits for it.
+  bool termsAccepted = false;
+
+  void setTermsAccepted(bool value) {
+    termsAccepted = value;
+    notifyListeners();
+  }
+
   int _onboardingPage = 0;
   int get onboardingPage => _onboardingPage;
 
@@ -117,8 +126,10 @@ class AuthController extends ChangeNotifier {
   Future<bool> register() {
     final problem = _passwordProblem(passwordCtrl.text, confirmCtrl.text);
     if (problem != null) return _fail(problem);
+    if (api != null && !termsAccepted) return _fail('Please agree to the Terms of Use and Privacy Policy to continue.');
     return _run((api) async {
       devCode = await api.register(
+        acceptedTerms: termsAccepted,
         email: _email,
         password: passwordCtrl.text,
         username: _usernameFrom(_email),

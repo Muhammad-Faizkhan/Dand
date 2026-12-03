@@ -693,8 +693,16 @@ class ChatController extends ChangeNotifier {
           mine: m['senderId'] == _myId,
           time: timeAgo(m['createdAt'] as String?),
           image: m['attachmentUrl'] as String?,
+          id: m['id'] as int?,
         ),
     ];
+  }
+
+  /// Drops a conversation from the inbox right away (after blocking), then refreshes.
+  void forgetConversationWith(int userId) {
+    _conversations = [for (final c in _conversations) if (c.participantId != userId) c];
+    notifyListeners();
+    loadConversations();
   }
 
   /// Sends [text]; a thread with no conversation yet is started with this first message.

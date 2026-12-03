@@ -139,7 +139,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               obscure: true,
               height: 53.h,
             ),
-            SizedBox(height: 28.h),
+            SizedBox(height: 16.h),
+            const _TermsCheckbox(),
+            SizedBox(height: 20.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 32.w),
               child: PrimaryButton(
@@ -171,6 +173,68 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "I agree to the Terms of Use and Privacy Policy". Required before sign-up
+/// (App Store Guideline 1.2, Google Play User Generated Content policy).
+class _TermsCheckbox extends StatelessWidget {
+  const _TermsCheckbox();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthController>();
+    final linkStyle = AppText.link.copyWith(fontSize: 12.sp);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 28.w,
+          height: 28.w,
+          child: Checkbox(
+            key: const Key('accept-terms'),
+            value: auth.termsAccepted,
+            activeColor: AppColors.redSolid,
+            side: const BorderSide(color: AppColors.textSecondary),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: (v) => auth.setTermsAccepted(v ?? false),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: 5.h),
+            child: Wrap(
+              children: [
+                GestureDetector(
+                  onTap: () => auth.setTermsAccepted(!auth.termsAccepted),
+                  child: Text(
+                    'I agree to the ',
+                    style: AppText.bodySm.copyWith(fontSize: 12.sp, color: AppColors.textSecondary),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.terms),
+                  child: Text('Terms of Use', style: linkStyle),
+                ),
+                Text(
+                  ' and ',
+                  style: AppText.bodySm.copyWith(fontSize: 12.sp, color: AppColors.textSecondary),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.privacyPolicy),
+                  child: Text('Privacy Policy', style: linkStyle),
+                ),
+                Text(
+                  '. Abusive content and users are not tolerated.',
+                  style: AppText.bodySm.copyWith(fontSize: 12.sp, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

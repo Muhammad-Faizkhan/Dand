@@ -412,12 +412,15 @@ class ChatThread {
 }
 
 class ChatMessage {
-  const ChatMessage({required this.text, required this.mine, required this.time, this.image});
+  const ChatMessage({required this.text, required this.mine, required this.time, this.image, this.id});
 
   final String text;
   final bool mine;
   final String time;
   final String? image;
+
+  /// The server's message id, so a received message can be reported. Null for seeded chats.
+  final int? id;
 }
 
 class AppNotification {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
+import '../../core/api/safety_api.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
@@ -9,6 +10,7 @@ import '../../core/utils/app_data.dart';
 import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
+import '../../widgets/safety_actions.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.user, this.thread});
@@ -75,6 +77,31 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// ⋮ in the header: report or block the other person (live chats only).
+  Future<void> _openMenu() async {
+    final userId = _thread?.userId;
+    if (userId == null) return;
+    final blocked = await SafetyActions.userMenu(context, userId: userId, name: widget.user);
+    if (blocked == true && mounted) {
+      context.read<ChatController>().forgetConversationWith(userId);
+      Navigator.pop(context);
+    }
+  }
+
+  /// Long-press on a received message: report just that message.
+  void _reportMessage(ChatMessage m) {
+    final id = m.id;
+    if (id == null || m.mine) return;
+    SafetyActions.report(
+      context,
+      target: ReportTarget.message,
+      targetId: id,
+      what: 'this message',
+      userId: _thread?.userId,
+      userName: widget.user,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final chat = context.watch<ChatController>();
@@ -136,7 +163,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       ],
                     ),
                     const Spacer(),
-                    Icon(Icons.more_vert, size: 18.4.sp, color: AppColors.white),
+                    GestureDetector(
+                      key: const Key('chat-menu'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: live?.userId == null ? null : _openMenu,
+                      child: Icon(Icons.more_vert, size: 18.4.sp, color: AppColors.white),
+                    ),
                   ],
                 ),
               ),
@@ -155,7 +187,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       style: AppText.bodyDim.copyWith(fontSize: 12.8.sp),
                     ),
                   ),
-                for (final m in messages) _Bubble(mine: m.mine, text: m.text),
+                for (final m in messages)
+                  GestureDetector(
+                    onLongPress: m.mine || m.id == null ? null : () => _reportMessage(m),
+                    child: _Bubble(mine: m.mine, text: m.text),
+                  ),
                 SizedBox(height: 8.h),
                 if (live == null)
                 Container(
