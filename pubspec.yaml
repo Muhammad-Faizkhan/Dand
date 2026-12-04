@@ -1,7 +1,7 @@
 name: dandcollection
 description: "DAN D COLLECTION - collectible chip marketplace app."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.11.0 <4.0.0'
@@ -25,9 +25,9 @@ dependencies:
   # Opens the Terms and Privacy Policy pages on dandcollection.com.
   url_launcher: ^6.3.1
   # Silver / Gold / Platinum are sold as App Store / Google Play subscriptions.
-  in_app_purchase: ^3.2.0
+  in_app_purchase: ^3.3.1
   # Android plan changes (upgrade/downgrade) need the Play-specific purchase params.
-  in_app_purchase_android: '>=0.3.6 <0.5.0'
+  in_app_purchase_android: ^0.5.5
   # Push notifications (Firebase Cloud Messaging; Firebase forwards to APNs on iPhone).
   firebase_core: '>=3.6.0 <6.0.0'
   firebase_messaging: '>=15.1.0 <18.0.0'
