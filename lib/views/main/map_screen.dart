@@ -10,6 +10,7 @@ import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/app_data.dart';
 import '../../core/utils/layout.dart';
+import '../../core/utils/maps_availability.dart';
 import '../../models/models.dart';
 
 /// Live dark-tiled map with the dealer pins from the design.
@@ -26,14 +27,16 @@ class MapScreen extends StatelessWidget {
     if (live) WidgetsBinding.instance.addPostFrameCallback((_) => ctrl!.load());
     final dealers = live ? ctrl!.dealers : AppData.dealers;
     final center = live ? ctrl!.center : const LatLng(40.6939, -74.2807);
+    // An iOS build without a Maps key would crash on the Google map, so it gets OSM too.
+    final google = live && MapsAvailability.googleReady;
     return Stack(
       children: [
-        if (live)
+        if (google)
           Positioned.fill(
             child: _GoogleDealerMap(dealers: dealers, center: center, located: ctrl!.located),
           ),
         // Demo mode (no API) keeps the OpenStreetMap view, which the screenshot tests use.
-        if (!live)
+        if (!google)
         Positioned.fill(
           child: FlutterMap(
             // Re-centres once the phone's location comes in.

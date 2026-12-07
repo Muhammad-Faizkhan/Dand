@@ -4,7 +4,7 @@ class AppAssets {
 
   static const String _img = 'assets/images';
 
-  static const String bgTexture = '$_img/bg_texture.jpg';
+  static const String bgTexture = '$_img/bg_texture_clean.jpg';
   static const String logo = '$_img/logo.png';
   static const String logoSmall = '$_img/logo_small.png';
   static const String avatarMike = '$_img/avatar_mike.jpg';

@@ -213,17 +213,27 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       InitialsAvatar(initials: a.initials, size: 46.w, fontSize: 15),
                       SizedBox(width: 14.w),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(a.user, style: AppText.h4.copyWith(fontSize: 14.4.sp)),
-                          SizedBox(height: 2.h),
-                          Text(
-                            '${a.detail} · ${a.time}',
-                            style: AppText.bodyDim.copyWith(fontSize: 12.sp),
-                          ),
-                        ],
+                      // Expanded + ellipsis: a long listing title used to push the row off-screen.
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              a.user,
+                              style: AppText.h4.copyWith(fontSize: 14.4.sp),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              '${a.detail} · ${a.time}',
+                              style: AppText.bodyDim.copyWith(fontSize: 12.sp),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

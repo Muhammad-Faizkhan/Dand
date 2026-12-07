@@ -10,7 +10,7 @@ void main() {
   final routes = _declaredRoutes();
 
   test('every declared route builds a screen', () {
-    expect(routes, hasLength(78));
+    expect(routes, hasLength(77));
 
     final unbuilt = <String>[];
     for (final entry in routes.entries) {

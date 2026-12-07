@@ -1,6 +1,6 @@
 # Docs index — what to trust first
 
-Last updated 15 September 2026.
+Last updated 8 December 2026.
 
 Anything in `docs/archive/` is superseded and kept only as a record. Read it
 for history, not for how the app works today.
@@ -14,16 +14,15 @@ for history, not for how the app works today.
 | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | Colours, typography, shared widgets. |
 | [`SCREENS.md`](SCREENS.md) | The screen inventory and what each one is for. |
 
-## Current state — 15 September 2026
+## Current state — 8 December 2026
 
-* `flutter analyze` clean; **`flutter test` 150/150 green.**
-* The app is responsive: phones unchanged, tablets at ~1.25-1.30x with
-  multi-column grids, both orientations handled.
-* Goldens were regenerated on Flutter **3.41.2**. They had been failing since
-  the toolchain moved off 3.32.0 and are now the live guard on phone
-  rendering — `test/screens_golden_test.dart` renders through the production
-  `ResponsiveScreenUtil`, so a regression in the scale curve fails them.
-* Data is still mock (`lib/core/utils/app_data.dart`). **No backend.**
+* Toolchain: Flutter **3.50.1 via FVM** (`fvm flutter ...`).
+* Live backend on Railway (`Dan_D_Backend`); code is on GitHub
+  (`Muhammad-Faizkhan/Dand`). Sections below that say "no backend" / "no git"
+  are out of date.
+* `fvm flutter analyze` has no errors or warnings. **`fvm flutter test` is
+  120 passed / 82 failed** — causes in
+  [`../SESSION-2026-12-08.md`](../SESSION-2026-12-08.md).
 
 ## Session logs
 
@@ -31,6 +30,8 @@ Newest first. The most recent doubles as the current state of play.
 
 | Date | |
 |---|---|
+| [`../SESSION-2026-12-08.md`](../SESSION-2026-12-08.md) | OTP removed from screen, iOS Maps key, test triage |
+| [`../SESSION-2026-12-04.md`](../SESSION-2026-12-04.md) | Android release, Play subscriptions, Windows → Mac handoff |
 | [`SESSION-2026-09-15.md`](SESSION-2026-09-15.md) | Responsive/tablet support; goldens regenerated |
 | [`../archive/SESSION-2026-09-09.md`](../archive/SESSION-2026-09-09.md) | Camera, onboarding Skip, chip artwork rebuild, avatar, logout confirm |
 | [`../archive/SESSION-2026-09-03.md`](../archive/SESSION-2026-09-03.md) | Earlier build-out |

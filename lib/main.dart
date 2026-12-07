@@ -17,6 +17,7 @@ import 'core/api/token_store.dart';
 import 'core/routes/app_routes.dart';
 import 'core/routes/route_generator.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/maps_availability.dart';
 import 'core/utils/responsive.dart';
 
 Future<void> main() async {
@@ -35,6 +36,7 @@ Future<void> main() async {
   // Only a local check, so launch never waits on the network. If the saved
   // session turns out to be dead, the first request sends the user to login.
   final signedIn = await authApi.hasSession;
+  await MapsAvailability.init();
   runApp(DanDCollectionApp(client: client, authApi: authApi, signedIn: signedIn));
 }
 
@@ -49,8 +51,7 @@ class DanDCollectionApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    client.onSessionExpired = () =>
-        _navigatorKey.currentState?.pushNamedAndRemoveUntil(AppRoutes.login, (r) => r.settings.name == AppRoutes.splash);
+    client.onSessionExpired = () => _navigatorKey.currentState?.pushNamedAndRemoveUntil(AppRoutes.login, (r) => r.settings.name == AppRoutes.splash);
 
     final userCtrl = UserController(client: client);
     final marketCtrl = MarketplaceController(client: client);
@@ -97,7 +98,9 @@ class DanDCollectionApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthController(api: authApi, onSignedIn: onSignedIn)),
+        ChangeNotifierProvider(
+          create: (_) => AuthController(api: authApi, onSignedIn: onSignedIn),
+        ),
         ChangeNotifierProvider.value(value: userCtrl),
         ChangeNotifierProvider(create: (_) => NavController()),
         ChangeNotifierProvider.value(value: marketCtrl),
@@ -123,6 +126,9 @@ class DanDCollectionApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           initialRoute: signedIn ? AppRoutes.main : AppRoutes.splash,
+          // Only the one route. By default '/main' is split and '/' (splash -> login) is stacked
+          // underneath it, so Back from Home would land a signed-in user on the login screen.
+          onGenerateInitialRoutes: (initial) => [RouteGenerator.generate(RouteSettings(name: initial))],
           onGenerateRoute: RouteGenerator.generate,
         ),
       ),
@@ -171,11 +177,6 @@ class _ResponsiveScreenUtilState extends State<ResponsiveScreenUtil> with Widget
     final view = View.maybeOf(context);
     final size = view == null ? AppResponsive.phoneDesign : MediaQueryData.fromView(view).size;
 
-    return ScreenUtilInit(
-      designSize: AppResponsive.designSizeFor(size),
-      minTextAdapt: true,
-      splitScreenMode: true,
-      builder: widget.builder,
-    );
+    return ScreenUtilInit(designSize: AppResponsive.designSizeFor(size), minTextAdapt: true, splitScreenMode: true, builder: widget.builder);
   }
 }

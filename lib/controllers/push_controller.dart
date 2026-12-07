@@ -50,15 +50,22 @@ class PushController extends ChangeNotifier {
       // iPhone: also show the banner while the app is open.
       await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
 
+      var canGetToken = true;
       if (Platform.isIOS) {
         // The FCM token needs the APNs token first; it can take a moment after permission.
-        for (var i = 0; i < 5 && await messaging.getAPNSToken() == null; i++) {
+        String? apns;
+        for (var i = 0; i < 10 && (apns = await messaging.getAPNSToken()) == null; i++) {
           await Future<void>.delayed(const Duration(seconds: 1));
         }
+        // Still none: getToken() would throw. Skip it; onTokenRefresh fires once APNs arrives.
+        canGetToken = apns != null;
+        if (!canGetToken) debugPrint('Push: no APNs token yet, waiting for onTokenRefresh');
       }
-      final token = await messaging.getToken();
-      if (token != null) await _register(token);
       _subs.add(messaging.onTokenRefresh.listen(_register));
+      if (canGetToken) {
+        final token = await messaging.getToken();
+        if (token != null) await _register(token);
+      }
 
       _subs.add(FirebaseMessaging.onMessage.listen((m) => onForegroundMessage?.call(m)));
       _subs.add(FirebaseMessaging.onMessageOpenedApp.listen(_open));

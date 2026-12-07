@@ -13,7 +13,7 @@ class ItemsApi {
     int page = 1,
     int pageSize = 20,
   }) async {
-    final data = await client.get('/api/items', auth: false, query: {
+    final data = await client.get('/api/items', query: {
       'ownerId': ?ownerId,
       'status': ?status,
       'categoryId': ?categoryId,

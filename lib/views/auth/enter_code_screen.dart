@@ -66,8 +66,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
       showAppMessage(context, auth.error ?? "Couldn't send a new code.");
       return;
     }
-    // A dev code shows in the card on this screen instead.
-    if (auth.devCode == null) showAppMessage(context, 'We sent a new code to ${auth.emailCtrl.text}');
+    showAppMessage(context, 'We sent a new code to ${auth.emailCtrl.text}');
   }
 
   String get _clock {
@@ -122,43 +121,6 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                     ],
                   ),
                 ),
-                // Until email (SMTP) is set up, the server returns the code and we show it here.
-                if (auth.devCode case final code?) ...[
-                  SizedBox(height: 20.h),
-                  Container(
-                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 10.w, 12.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.redTint,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(color: AppColors.red.withValues(alpha: 0.45)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Your code', style: AppText.bodyDim.copyWith(fontSize: 12.sp)),
-                              SizedBox(height: 2.h),
-                              Text(code, style: AppText.h1.copyWith(fontSize: 24.sp, letterSpacing: 6)),
-                            ],
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => auth.setOtp(code),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-                            decoration: BoxDecoration(
-                              gradient: AppColors.redGradient,
-                              borderRadius: BorderRadius.circular(11.r),
-                            ),
-                            child: Text('Use code', style: AppText.button.copyWith(fontSize: 12.8.sp)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                 SizedBox(height: 30.h),
                 OtpInput(
                   value: auth.otp,

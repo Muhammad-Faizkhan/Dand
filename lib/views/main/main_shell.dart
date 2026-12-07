@@ -1,4 +1,7 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
 import '../../core/routes/app_routes.dart';
@@ -68,18 +71,32 @@ class MainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nav = context.watch<NavController>();
-    return AppScaffold(
-      // Each tab decides its own measure inside MainShell — the map wants the
-      // whole viewport, the rest want a centred column.
-      contentWidth: ContentWidth.full,
-      drawer: const SideMenu(),
-      safeAreaTop: false,
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: nav.index,
-        onTap: nav.setIndex,
-        onAdd: () => Navigator.pushNamed(context, AppRoutes.addItem),
+    // Home is the root once signed in: never pop back to splash / login / signup, whether by the
+    // iOS edge swipe or Android Back. Android Back on another tab returns to Home first, and on
+    // Home it leaves the app as a root screen should.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (nav.index != 0) {
+          nav.setIndex(0);
+        } else if (Platform.isAndroid) {
+          SystemNavigator.pop();
+        }
+      },
+      child: AppScaffold(
+        // Each tab decides its own measure inside MainShell — the map wants the
+        // whole viewport, the rest want a centred column.
+        contentWidth: ContentWidth.full,
+        drawer: const SideMenu(),
+        safeAreaTop: false,
+        bottomNavigationBar: AppBottomNav(
+          currentIndex: nav.index,
+          onTap: nav.setIndex,
+          onAdd: () => Navigator.pushNamed(context, AppRoutes.addItem),
+        ),
+        body: const MainShell(),
       ),
-      body: const MainShell(),
     );
   }
 }

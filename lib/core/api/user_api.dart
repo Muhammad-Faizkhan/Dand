@@ -12,7 +12,7 @@ class UserApi {
   }
 
   Future<ApiUser> getUser(int id) async {
-    final data = await client.get('/api/users/$id', auth: false);
+    final data = await client.get('/api/users/$id');
     return ApiUser.fromJson(data as Map<String, dynamic>);
   }
 
