@@ -627,6 +627,13 @@ class ChatController extends ChangeNotifier {
 
   List<ApiConversation> get conversations => _conversations;
   bool get hasConversations => _convsLoaded;
+
+  /// Conversations opened since the last load: read on the server already, so
+  /// they stop counting as unread without waiting for a reload.
+  final Set<int> _readHere = {};
+
+  /// Conversations with a message the user hasn't seen. Drives the red dot.
+  int get unreadCount => threads.where((t) => t.unread > 0).length;
   bool get live => client != null;
 
   // conversationId -> messages, oldest first.
@@ -645,7 +652,7 @@ class ChatController extends ChangeNotifier {
               initials: initialsOf(c.participantName),
               preview: c.lastMessage ?? '',
               time: timeAgo(c.lastMessageTime),
-              unread: c.unread,
+              unread: _readHere.contains(c.id) ? 0 : c.unread,
               conversationId: c.id,
               userId: c.participantId,
               avatarUrl: c.participantAvatarUrl,
@@ -661,6 +668,7 @@ class ChatController extends ChangeNotifier {
     try {
       _conversations = await MessagesApi(c).getConversations(_myId);
       _convsLoaded = true;
+      _readHere.clear();
     } on ApiException {
       // Keep the previous list.
     } finally {
@@ -676,6 +684,7 @@ class ChatController extends ChangeNotifier {
     if (c == null || id == null) return;
     try {
       _apiMessages[id] = await MessagesApi(c).getMessages(id);
+      _readHere.add(id);
       notifyListeners();
       await MessagesApi(c).markRead(id);
     } on ApiException {
