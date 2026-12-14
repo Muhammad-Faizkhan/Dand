@@ -101,6 +101,21 @@ class GetItemSheet extends StatelessWidget {
               Navigator.pushNamed(host, AppRoutes.proposeTrade, arguments: item);
             },
           ),
+          if (item.type == ListingType.sale && item.price > 0 && item.listingId != null) ...[
+            SizedBox(height: 16.h),
+            _Option(
+              accent: const Color(0xFF7E97F0),
+              gradient: AppColors.blueGradient,
+              icon: Icons.shopping_bag_outlined,
+              title: 'Buy Now · ${item.priceLabel}',
+              subtitle: 'Pay by card · money held until it arrives',
+              onTap: () {
+                Navigator.pop(context);
+                host.read<CheckoutController>().start(item);
+                Navigator.pushNamed(host, AppRoutes.shipping);
+              },
+            ),
+          ],
           if (item.type == ListingType.sale && item.price > 0) ...[
             SizedBox(height: 16.h),
             _Option(
@@ -108,7 +123,7 @@ class GetItemSheet extends StatelessWidget {
               gradient: const LinearGradient(colors: [Color(0xFF3453D4), Color(0xFF1E3AA8)]),
               icon: Icons.local_offer_outlined,
               title: 'Make an Offer',
-              subtitle: 'Asking ${item.priceLabel} · pay the seller directly',
+              subtitle: 'Suggest a different price to the seller',
               onTap: () {
                 Navigator.pop(context);
                 _makeOffer(host, item);

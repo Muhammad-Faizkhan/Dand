@@ -105,10 +105,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  static String _orderStatus(String? s) => switch (s) {
+  /// Says what the user has to do next, when it is their turn.
+  static String _orderStatus(String? s, {bool selling = false}) => switch (s) {
     'PENDING' => 'Awaiting payment',
-    'PAID' => 'Paid',
-    'SHIPPED' => 'Shipped',
+    'PAID' => selling ? 'Paid · ship it' : 'Paid',
+    'SHIPPED' => selling ? 'Shipped' : 'Shipped · confirm when it arrives',
     'DELIVERED' => 'Delivered',
     'CANCELLED' => 'Cancelled',
     _ => s ?? '',
@@ -197,7 +198,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               final selling = o['sellerId'] == user.userId;
               return _OrderRow(
                 name: chip?.name ?? 'Order #${o['id']}',
-                type: '${selling ? 'Sold' : 'Bought'} · ${_orderStatus(o['status'] as String?)} · ${dollars(o['totalCents'] as int?)}',
+                type: '${selling ? 'Sold' : 'Bought'} · ${_orderStatus(o['status'] as String?, selling: selling)} · ${dollars(o['totalCents'] as int?)}',
                 image: AppAssets.chipHighStakes,
                 chip: chip,
                 onTap: () => Navigator.pushNamed(context, AppRoutes.trackOrder, arguments: o),

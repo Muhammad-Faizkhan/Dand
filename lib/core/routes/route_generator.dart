@@ -110,8 +110,10 @@ class RouteGenerator {
       AppRoutes.itemDetail => ItemDetailScreen(item: chip(AppData.yankeeBristol)),
       AppRoutes.shipping => const ShippingScreen(),
       AppRoutes.checkout => const CheckoutScreen(),
-      AppRoutes.orderPlaced => const OrderPlacedScreen(),
-      AppRoutes.trackOrder => const TrackOrderScreen(),
+      AppRoutes.orderPlaced => OrderPlacedScreen(orderId: args is int ? args : null),
+      AppRoutes.trackOrder => TrackOrderScreen(
+        orderId: args is int ? args : (args is Map ? args['id'] as int? : null),
+      ),
 
       // Auctions
       AppRoutes.auctionDetail => AuctionDetailScreen(item: chip(AppData.bourbonSpecial)),

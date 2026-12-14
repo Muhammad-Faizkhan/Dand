@@ -11,6 +11,8 @@ import '../core/utils/app_data.dart';
 import '../core/utils/format.dart';
 import '../models/models.dart';
 
+export 'checkout_controller.dart';
+
 /// The signed-in user's own profile. Held here rather than in a screen's state
 /// so that changing the avatar on Edit Profile shows up everywhere it is drawn
 /// — the profile screen, the side menu — without either screen knowing about
@@ -441,48 +443,6 @@ class TradeController extends ChangeNotifier {
     _offered.clear();
     note = '';
     notifyListeners();
-  }
-}
-
-/// Checkout: shipping address + payment selection.
-class CheckoutController extends ChangeNotifier {
-  final nameCtrl = TextEditingController(text: 'Daniel Dermaree');
-  final addressCtrl = TextEditingController(text: '1420 Lazelle St');
-  final cityCtrl = TextEditingController(text: 'Sturgis');
-  final stateCtrl = TextEditingController(text: 'SD');
-  final zipCtrl = TextEditingController(text: '57785');
-  final phoneCtrl = TextEditingController(text: '(605) 555-0142');
-
-  int shippingMethod = 0;
-  int cardIndex = 0;
-  ChipItem? item;
-
-  double get shippingCost => shippingMethod == 0 ? 6 : 14;
-  static const double buyerProtection = 2;
-  double get subtotal => item?.price ?? 45;
-  double get total => subtotal + shippingCost + buyerProtection;
-
-  void setItem(ChipItem c) {
-    item = c;
-    notifyListeners();
-  }
-
-  void setShipping(int i) {
-    shippingMethod = i;
-    notifyListeners();
-  }
-
-  void setCard(int i) {
-    cardIndex = i;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    for (final c in [nameCtrl, addressCtrl, cityCtrl, stateCtrl, zipCtrl, phoneCtrl]) {
-      c.dispose();
-    }
-    super.dispose();
   }
 }
 

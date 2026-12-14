@@ -21,3 +21,13 @@ String initialsOf(String name) {
 
 /// Cents from the API to the whole-dollar label the designs use.
 String dollars(int? cents) => cents == null ? '' : '\$${(cents / 100).toStringAsFixed(cents % 100 == 0 ? 0 : 2)}';
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// "Dec 14, 3:05 PM" in the device's time zone.
+String shortDate(DateTime d) {
+  final local = d.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${_months[local.month - 1]} ${local.day}, $hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+}

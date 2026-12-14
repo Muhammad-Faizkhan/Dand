@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/rewards_controller.dart';
 import '../../controllers/user_controller.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/orders_api.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
@@ -704,6 +707,7 @@ class _WalletScreenState extends State<WalletScreen> with _LoadOnOpen {
           gradient: AppColors.blueGradient,
           onTap: () => Navigator.pushNamed(context, AppRoutes.chipStore),
         ),
+        if (context.read<UserController>().live) const _SalesCard(),
         SizedBox(height: 22.h),
         Row(
           children: [
@@ -995,6 +999,131 @@ class _StoreCard extends StatelessWidget {
           SizedBox(height: 8.h),
           PrimaryButton(label: label, height: 36.h, radius: 10.r, enabled: !blocked && !busy, onTap: onBuy),
         ],
+      ),
+    );
+  }
+}
+
+/// Wallet -> Sales: money from chips the user sold, kept apart from points.
+/// Buyers pay DAN D by card; it is released to the seller's Stripe payout
+/// account once the buyer confirms delivery.
+class _SalesCard extends StatefulWidget {
+  const _SalesCard();
+
+  @override
+  State<_SalesCard> createState() => _SalesCardState();
+}
+
+class _SalesCardState extends State<_SalesCard> with WidgetsBindingObserver {
+  SalesBalance? _sales;
+  bool _opening = false;
+
+  OrdersApi? get _api {
+    final client = context.read<UserController>().client;
+    return client == null ? null : OrdersApi(client);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from Stripe's payout setup in the browser.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      final sales = await api.salesBalance();
+      if (mounted) setState(() => _sales = sales);
+    } on ApiException {
+      // Payouts not configured on the server yet: keep the card hidden.
+    }
+  }
+
+  Future<void> _open() async {
+    final api = _api;
+    final sales = _sales;
+    if (api == null || sales == null) return;
+    setState(() => _opening = true);
+    try {
+      final url = sales.payoutsEnabled ? await api.payoutDashboardUrl() : await api.payoutSetupUrl();
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.surfaceAlt,
+            content: Text(e.message, style: AppText.body.copyWith(fontSize: 12.8.sp)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _sales;
+    if (s == null) return const SizedBox.shrink();
+    Widget figure(String label, int cents) => Expanded(
+      child: Column(
+        children: [
+          Text(usd(cents), style: AppText.h3.copyWith(fontSize: 16.sp)),
+          SizedBox(height: 4.h),
+          Text(label, style: AppText.bodyDim.copyWith(fontSize: 11.5.sp)),
+        ],
+      ),
+    );
+    final button = s.payoutsEnabled
+        ? 'Payout account'
+        : (s.connected ? 'Finish payout setup' : 'Get paid · set up payouts');
+    return Padding(
+      padding: EdgeInsets.only(top: 14.h),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('SALES', style: AppText.captionBold.copyWith(letterSpacing: 0.9, color: AppColors.textSecondary)),
+            SizedBox(height: 14.h),
+            Row(
+              children: [
+                figure('Pending', s.pendingCents),
+                figure('Ready', s.readyCents),
+                figure('Paid out', s.paidOutCents),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              s.payoutsEnabled
+                  ? 'Pending: the buyer hasn\'t received the chip yet. Ready: DAN D is releasing it to your payout account.'
+                  : 'Selling chips? Add your bank details with Stripe once so DAN D can pay you after each delivery.',
+              style: AppText.bodyDim.copyWith(fontSize: 12.sp, height: 1.4),
+            ),
+            SizedBox(height: 14.h),
+            SecondaryButton(label: _opening ? 'Opening…' : button, height: 46.h, radius: 12.r, onTap: _opening ? null : _open),
+          ],
+        ),
       ),
     );
   }
