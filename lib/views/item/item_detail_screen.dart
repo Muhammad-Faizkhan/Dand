@@ -339,17 +339,6 @@ class _Hero extends StatelessWidget {
                     ],
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.only(bottom: 14.h),
-                  child: StatusBadge(
-                    label: item.rarity.label,
-                    background: AppColors.teal.withValues(alpha: 0.35),
-                    textColor: const Color(0xFF4FD6C9),
-                    radius: 10.r,
-                    fontSize: 15,
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                  ),
-                ),
               ],
             ),
           ),

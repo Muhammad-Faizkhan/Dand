@@ -280,7 +280,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 showDistance: false,
                 showTypeBadge: false,
                 showOwner: false,
-                rarityBadge: items[i].rarity.label,
               ),
               childCount: items.length,
             ),

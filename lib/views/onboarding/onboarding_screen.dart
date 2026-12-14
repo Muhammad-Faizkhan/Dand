@@ -13,7 +13,7 @@ import '../../widgets/buttons.dart';
 import '../../widgets/common.dart';
 
 const _kBodies = [
-  'Snap a photo and our AI identifies the dealer, year, and rarity your collection organizes itself.',
+  'Snap a photo and our AI identifies the dealer and year, and your collection organizes itself.',
   'Smart matches find people who want what you have swap chips locally or ship nationwide.',
   'Browse the marketplace, place bids on rare finds, and cash out with secure escrow payments.',
 ];

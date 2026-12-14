@@ -77,10 +77,8 @@ class ItemFormScreen extends StatelessWidget {
                         style: AppText.bodyDim.copyWith(fontSize: 12.sp, color: AppColors.red, height: 1.4),
                       ),
                     ],
-                    SizedBox(height: 20.h),
-                    AppTextField(label: 'Title', controller: sell.titleCtrl, height: 58.h),
                     if (sell.client != null) ...[
-                      SizedBox(height: 18.h),
+                      SizedBox(height: 20.h),
                       DealerPickerField(
                         dealer: sell.dealer,
                         typed: sell.dealerCtrl.text,
@@ -100,27 +98,19 @@ class ItemFormScreen extends StatelessWidget {
                       ),
                     ],
                     SizedBox(height: 18.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownField(
-                            label: 'Rarity',
-                            value: sell.rarity,
-                            items: SellController.rarities,
-                            onChanged: sell.setRarity,
-                          ),
-                        ),
-                        SizedBox(width: 14.w),
-                        Expanded(
-                          child: DropdownField(
-                            label: 'Condition',
-                            value: sell.condition,
-                            items: SellController.conditions,
-                            onChanged: sell.setCondition,
-                          ),
-                        ),
-                      ],
+                    DropdownField(
+                      label: 'Condition',
+                      value: sell.condition,
+                      items: SellController.conditions,
+                      onChanged: sell.setCondition,
                     ),
+                    if (sell.client != null && !sell.canSave && !sell.scanning && !sell.saving) ...[
+                      SizedBox(height: 10.h),
+                      Text(
+                        'Pick the dealership: it becomes the chip\'s name.',
+                        style: AppText.bodyDim.copyWith(fontSize: 12.sp),
+                      ),
+                    ],
                     if (sell.client != null) ...[
                       SizedBox(height: 18.h),
                       AppTextField(label: 'Description', hint: 'Add description', controller: sell.descCtrl, maxLines: 4),
@@ -420,28 +410,11 @@ class _CollectionFormScreenState extends State<CollectionFormScreen> {
                       ),
                     ],
                   ] else ...[
-                    AppTextField(label: 'Title', hint: 'Enter Title', height: 58.h),
-                    SizedBox(height: 18.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownField(
-                            label: 'Rarity',
-                            value: 'Select',
-                            items: const ['Select', 'Common', 'Rare', 'Ultra Rare', 'Legendary'],
-                            onChanged: (_) {},
-                          ),
-                        ),
-                        SizedBox(width: 14.w),
-                        Expanded(
-                          child: DropdownField(
-                            label: 'Condition',
-                            value: 'Select',
-                            items: const ['Select', 'Mint', 'Near Mint', 'Good', 'Fair'],
-                            onChanged: (_) {},
-                          ),
-                        ),
-                      ],
+                    DropdownField(
+                      label: 'Condition',
+                      value: 'Select',
+                      items: const ['Select', 'Mint', 'Near Mint', 'Good', 'Fair'],
+                      onChanged: (_) {},
                     ),
                   ],
                   SizedBox(height: 24.h),

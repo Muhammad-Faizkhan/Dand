@@ -117,7 +117,7 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
                               Text(item.name, style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                               SizedBox(height: 6.h),
                               Text(
-                                '📍 ${item.distance} · ${item.rarity.label} edition',
+                                '📍 ${item.distance}',
                                 style: AppText.bodyDim.copyWith(fontSize: 12.8.sp),
                               ),
                             ],

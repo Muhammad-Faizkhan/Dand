@@ -877,8 +877,9 @@ typedef SaveResult = ({SaveStatus status, String? message});
 /// corrects every field -> only then is the item saved.
 class SellController extends ChangeNotifier {
   SellController({this.client}) {
-    // Confirm & Save is disabled while the title is empty.
+    // Confirm & Save is disabled until there is a dealership (the chip's name).
     titleCtrl.addListener(notifyListeners);
+    dealerCtrl.addListener(notifyListeners);
   }
 
   final ApiClient? client;
@@ -891,11 +892,9 @@ class SellController extends ChangeNotifier {
   final yearCtrl = TextEditingController();
   final descCtrl = TextEditingController();
   String condition = 'Mint';
-  String rarity = 'Rare';
   String category = 'Harley-Davidson';
 
   static const conditions = ['Mint', 'Near Mint', 'Good', 'Fair'];
-  static const rarities = ['Common', 'Rare', 'Ultra Rare', 'Legendary'];
 
   String? _uploadedUrl;
   bool scanning = false;
@@ -912,7 +911,11 @@ class SellController extends ChangeNotifier {
   ChipScanResult? scan;
   String? scanError;
 
-  bool get canSave => !scanning && !saving && titleCtrl.text.trim().isNotEmpty;
+  /// The chip's name is its dealership (client, Dec 2026): picked from the list,
+  /// or as typed or read from the photo. The scan's own title is the fallback.
+  String get chipTitle => dealer?.name ?? (dealerCtrl.text.trim().isNotEmpty ? dealerCtrl.text.trim() : titleCtrl.text.trim());
+
+  bool get canSave => !scanning && !saving && (client == null || dealer != null || dealerCtrl.text.trim().isNotEmpty);
 
   void setPhoto(String? path) {
     photoPath = path;
@@ -1014,13 +1017,12 @@ class SellController extends ChangeNotifier {
       if (_uploadedUrl == null && path != null) _uploadedUrl = (await c.upload([path])).first;
       final year = int.tryParse(yearCtrl.text.trim());
       await c.post('/api/items', body: {
-        'title': titleCtrl.text.trim(),
+        'title': chipTitle,
         if (descCtrl.text.trim().isNotEmpty) 'description': descCtrl.text.trim(),
         if (dealerCtrl.text.trim().isNotEmpty) 'brand': dealerCtrl.text.trim(),
         'dealerId': ?dealer?.id,
         'year': ?year,
         'condition': condition,
-        'rarity': rarity.toUpperCase().replaceAll(' ', '_'),
         'status': listingType == 0 ? 'FOR_TRADE' : 'HAVE',
         'collectionId': ?collectionId,
         if (_uploadedUrl != null) 'imageUrls': [_uploadedUrl],
@@ -1033,11 +1035,6 @@ class SellController extends ChangeNotifier {
       saving = false;
       notifyListeners();
     }
-  }
-
-  void setRarity(String r) {
-    rarity = r;
-    notifyListeners();
   }
 
   void setListingType(int i) {

@@ -97,7 +97,8 @@ class ChipItem {
       itemId: json['id'] as int?,
       listingId: listing?['id'] as int?,
       sellerId: json['ownerId'] as int?,
-      name: json['title'] as String? ?? 'Untitled',
+      // The chip's name is its dealership; older chips keep their typed title until re-saved.
+      name: (json['dealer'] as Map<String, dynamic>?)?['name'] as String? ?? json['title'] as String? ?? 'Untitled',
       image: 'assets/images/chip_buckeye_big.jpg',
       imageUrl: images.isNotEmpty ? (images.first as Map<String, dynamic>)['url'] as String? : null,
       price: cents / 100,
