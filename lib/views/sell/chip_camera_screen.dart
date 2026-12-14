@@ -55,6 +55,19 @@ class ChipCameraScreen extends StatefulWidget {
     return Rect.fromLTWH(left, top, side, side);
   }
 
+  /// Where a point on screen falls on the camera preview, as the 0..1 position
+  /// the camera expects for focus and exposure. The preview is centred and
+  /// covers [view], like [cropRectFor] assumes; [preview] is its upright size.
+  static Offset previewPointFor({required Size view, required Offset point, required Size preview}) {
+    final k = math.max(view.width / preview.width, view.height / preview.height);
+    final dx = (preview.width * k - view.width) / 2;
+    final dy = (preview.height * k - view.height) / 2;
+    return Offset(
+      ((point.dx + dx) / (preview.width * k)).clamp(0.0, 1.0),
+      ((point.dy + dy) / (preview.height * k)).clamp(0.0, 1.0),
+    );
+  }
+
   @override
   State<ChipCameraScreen> createState() => _ChipCameraScreenState();
 }
@@ -64,6 +77,14 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
   String? _error;
   bool _busy = false;
   double _zoom = 1, _minZoom = 1, _maxZoom = 1, _pinchStartZoom = 1;
+
+  /// Where the last tap-to-focus landed, shown as a ring for a moment.
+  Offset? _focusRing;
+
+  /// The circle centre and screen size from the last layout, so focus can be
+  /// pointed at the chip as soon as the camera is ready.
+  Offset? _circleCenter;
+  Size? _view;
 
   @override
   void initState() {
@@ -104,7 +125,8 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
         (c) => c.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
       );
-      final c = CameraController(back, ResolutionPreset.high, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
+      // veryHigh (1080p): chip details and dealer names need the extra sharpness.
+      final c = CameraController(back, ResolutionPreset.veryHigh, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
       await c.initialize();
       if (!mounted) {
         await c.dispose();
@@ -129,6 +151,7 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
         _zoom = minZ;
         _error = null;
       });
+      await _focusOnChip();
     } on CameraException catch (e) {
       _fail(_messageFor(e.code));
     } on MissingPluginException {
@@ -145,6 +168,35 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
 
   void _fail(String message) {
     if (mounted) setState(() => _error = message);
+  }
+
+  /// Continuous auto-focus, aimed at the middle of the circle. Without a focus
+  /// point the phone often focuses on the table behind a close-up chip.
+  Future<void> _focusOnChip() async {
+    final center = _circleCenter, view = _view;
+    if (center == null || view == null) return;
+    await _focusAt(center, view, showRing: false);
+  }
+
+  Future<void> _focusAt(Offset point, Size view, {bool showRing = true}) async {
+    final c = _controller;
+    final size = c?.value.previewSize;
+    if (c == null || !c.value.isInitialized || size == null) return;
+    final upright = Size(math.min(size.width, size.height), math.max(size.width, size.height));
+    final p = ChipCameraScreen.previewPointFor(view: view, point: point, preview: upright);
+    if (showRing) {
+      setState(() => _focusRing = point);
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted && _focusRing == point) setState(() => _focusRing = null);
+      });
+    }
+    try {
+      await c.setFocusMode(FocusMode.auto);
+      if (c.value.focusPointSupported) await c.setFocusPoint(p);
+      if (c.value.exposurePointSupported) await c.setExposurePoint(p);
+    } on CameraException {
+      // Some cameras have fixed focus; the shot still works.
+    }
   }
 
   Future<void> _setZoom(double z) async {
@@ -217,12 +269,15 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
           final center = Offset(view.width / 2, view.height * ChipCameraScreen.circleCenterY);
           final c = _controller;
           final ready = c != null && c.value.isInitialized;
+          _circleCenter = center;
+          _view = view;
 
           return Stack(
             children: [
               if (ready)
                 Positioned.fill(
                   child: GestureDetector(
+                    onTapUp: (d) => _focusAt(d.localPosition, view),
                     onScaleStart: (_) => _pinchStartZoom = _zoom,
                     onScaleUpdate: (d) {
                       if (d.pointerCount > 1) _setZoom(_pinchStartZoom * d.scale);
@@ -235,6 +290,21 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
                   child: CustomPaint(painter: _CircleMaskPainter(center: center, radius: radius)),
                 ),
               ),
+              if (_focusRing != null)
+                Positioned(
+                  left: _focusRing!.dx - 32.w,
+                  top: _focusRing!.dy - 32.w,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 64.w,
+                      height: 64.w,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.white, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ),
               if (_error != null)
                 Positioned.fill(child: _Unavailable(message: _error!, onGallery: _gallery))
               else if (!ready)
@@ -268,7 +338,7 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
                   left: 30.w,
                   right: 30.w,
                   child: Text(
-                    'Fit the chip inside the circle',
+                    'Fit the chip inside the circle · tap to focus',
                     textAlign: TextAlign.center,
                     style: AppText.body.copyWith(fontSize: 14.sp, color: AppColors.white),
                   ),
