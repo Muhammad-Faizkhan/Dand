@@ -95,7 +95,7 @@ class HomeScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
             child: Row(
               children: [
-                _StatCard(value: live ? '${u?.itemCount ?? 0}' : '247', label: 'Collection', onTap: () => onTab(1)),
+                _StatCard(value: live ? '${u?.itemCount ?? 0}' : '247', label: 'Collection', onTap: () => Navigator.pushNamed(context, AppRoutes.collections)),
                 SizedBox(width: 12.w),
                 _StatCard(
                   value: live ? '${u?.tradeCount ?? 0}' : '127',
