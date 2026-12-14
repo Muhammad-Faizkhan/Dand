@@ -373,8 +373,8 @@ class Dealer {
   /// When this user may check in here again; null if they never have.
   final DateTime? nextCheckInAt;
 
-  /// The dealership has closed. It stays on the map and in the chip picker
-  /// (its chips are still collectible) but gives no check-in points.
+  /// The dealership has closed. It is off the map but stays in the chip picker
+  /// (its chips are still collectible) and gives no check-in points.
   final bool closed;
 
   String get displayName => closed ? '$name (Closed)' : name;

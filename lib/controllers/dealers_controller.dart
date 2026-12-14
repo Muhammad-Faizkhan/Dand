@@ -20,7 +20,42 @@ class DealersController extends ChangeNotifier {
   bool located = false;
   bool loading = false;
   bool _loaded = false;
-  List<Dealer> dealers = const [];
+  List<Dealer> _dealers = const [];
+
+  /// Open dealers around the user. Closed ones are off the map (an older server still sends them).
+  List<Dealer> get dealers => _dealers;
+
+  /// A dealer picked from search, which the map flies to. It may be far outside [dealers].
+  Dealer? focus;
+
+  void focusOn(Dealer dealer) {
+    focus = dealer;
+    notifyListeners();
+  }
+
+  /// Open dealers whose name or address has every word of [query], e.g. "sturgis" or "bristol va".
+  /// Searches every dealer, not just the nearby ones. Nearest first when the location is known.
+  Future<List<Dealer>> search(String query) async {
+    final c = client;
+    final q = query.trim();
+    if (c == null || q.isEmpty) return const [];
+    final data = await c.get('/api/dealers', query: {'search': q, 'openOnly': 'true', 'limit': 40}) as List<dynamic>;
+    final p = position;
+    final found = [
+      for (final d in data.cast<Map<String, dynamic>>())
+        if (d['closedAt'] == null)
+          Dealer.fromJson({
+            ...d,
+            if (p != null)
+              'distanceKm': Geolocator.distanceBetween(p.latitude, p.longitude, (d['lat'] as num).toDouble(), (d['lng'] as num).toDouble()) / 1000,
+          }),
+    ];
+    if (p != null) {
+      double km(Dealer d) => Geolocator.distanceBetween(p.latitude, p.longitude, d.lat, d.lng);
+      found.sort((a, b) => km(a).compareTo(km(b)));
+    }
+    return found;
+  }
 
   /// The last fix from the phone, kept for check-ins.
   Position? position;
@@ -65,7 +100,10 @@ class DealersController extends ChangeNotifier {
         // Without a location, list every dealer rather than only those around the fallback.
         query: {'lat': center.latitude, 'lng': center.longitude, 'radiusKm': located ? _radiusKm : 20000},
       ) as List<dynamic>;
-      dealers = [for (final d in data.cast<Map<String, dynamic>>()) Dealer.fromJson(d)];
+      _dealers = [
+        for (final d in data.cast<Map<String, dynamic>>())
+          if (d['closedAt'] == null) Dealer.fromJson(d),
+      ];
       _loaded = true;
     } on ApiException {
       // Keep whatever was shown.
