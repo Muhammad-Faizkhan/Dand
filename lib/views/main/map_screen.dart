@@ -12,6 +12,7 @@ import '../../core/utils/app_data.dart';
 import '../../core/utils/layout.dart';
 import '../../core/utils/maps_availability.dart';
 import '../../models/models.dart';
+import '../../widgets/dealer_pin.dart';
 
 /// Live dark-tiled map with the dealer pins from the design.
 class MapScreen extends StatelessWidget {
@@ -93,7 +94,7 @@ class MapScreen extends StatelessWidget {
                     Marker(
                       point: LatLng(d.lat, d.lng),
                       width: 170.w,
-                      height: 62.h,
+                      height: 72.h,
                       alignment: Alignment.topCenter,
                       child: _DealerPin(dealer: d),
                     ),
@@ -237,9 +238,11 @@ class _DealerPin extends StatelessWidget {
               shadows: const [Shadow(color: Colors.black, blurRadius: 6)],
             ),
           ),
-          SizedBox(height: 4.h),
-          // Closed dealerships stay on the map, greyed out.
-          Icon(Icons.place, size: 24.sp, color: dealer.closed ? AppColors.white.withValues(alpha: 0.35) : AppColors.white),
+          SizedBox(height: 2.h),
+          CustomPaint(
+            size: DealerPinStyle.size,
+            painter: DealerPinPainter(boutique: dealer.boutique, checkedIn: dealer.checkedIn),
+          ),
         ],
       ),
     );
@@ -264,6 +267,29 @@ class _GoogleDealerMap extends StatefulWidget {
 
 class _GoogleDealerMapState extends State<_GoogleDealerMap> {
   gm.GoogleMapController? _map;
+
+  /// Pin images by look: "boutique-checkedIn". Empty until drawn; the default pin shows meanwhile.
+  final Map<String, gm.BitmapDescriptor> _pins = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPins();
+  }
+
+  Future<void> _loadPins() async {
+    for (final boutique in [false, true]) {
+      for (final checkedIn in [false, true]) {
+        final pin = await DealerPinBitmaps.get(boutique: boutique, checkedIn: checkedIn);
+        if (!mounted) return;
+        setState(() => _pins['$boutique-$checkedIn'] = pin);
+      }
+    }
+  }
+
+  gm.BitmapDescriptor _pinFor(Dealer d) =>
+      _pins['${d.boutique}-${d.checkedIn}'] ??
+      gm.BitmapDescriptor.defaultMarkerWithHue(d.checkedIn ? gm.BitmapDescriptor.hueAzure : gm.BitmapDescriptor.hueOrange);
 
   gm.LatLng get _center => gm.LatLng(widget.center.latitude, widget.center.longitude);
 
@@ -314,12 +340,9 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
           gm.Marker(
             markerId: _idOf(d),
             position: gm.LatLng(d.lat, d.lng),
-            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
-              d.nextCheckInAt != null ? gm.BitmapDescriptor.hueAzure : gm.BitmapDescriptor.hueRed,
-            ),
-            alpha: d.closed ? 0.45 : 1,
+            icon: _pinFor(d),
             infoWindow: gm.InfoWindow(
-              title: d.displayName,
+              title: d.boutique ? '${d.displayName} · Boutique' : d.displayName,
               snippet: [d.address, d.distance].where((s) => s.isNotEmpty).join(' · '),
               onTap: () => Navigator.pushNamed(context, AppRoutes.mapDealers),
             ),

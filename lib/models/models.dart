@@ -343,6 +343,7 @@ class Dealer {
     this.id,
     this.nextCheckInAt,
     this.closed = false,
+    this.boutique = false,
   });
 
   factory Dealer.fromJson(Map<String, dynamic> json) {
@@ -359,6 +360,7 @@ class Dealer {
       id: json['id'] as int?,
       nextCheckInAt: DateTime.tryParse(json['nextCheckInAt'] as String? ?? '')?.toLocal(),
       closed: json['closedAt'] != null,
+      boutique: json['boutique'] == true,
     );
   }
 
@@ -377,6 +379,9 @@ class Dealer {
   /// The dealership has closed. It is off the map but stays in the chip picker
   /// (its chips are still collectible) and gives no check-in points.
   final bool closed;
+
+  /// A retail store, boutique or outpost rather than a full dealership (bag on the map pin).
+  final bool boutique;
 
   String get displayName => closed ? '$name (Closed)' : name;
 
