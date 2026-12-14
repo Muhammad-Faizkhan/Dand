@@ -194,8 +194,8 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
       await c.setFocusMode(FocusMode.auto);
       if (c.value.focusPointSupported) await c.setFocusPoint(p);
       if (c.value.exposurePointSupported) await c.setExposurePoint(p);
-    } on CameraException {
-      // Some cameras have fixed focus; the shot still works.
+    } catch (_) {
+      // Fixed-focus cameras and some platforms can't set focus; the shot still works.
     }
   }
 
