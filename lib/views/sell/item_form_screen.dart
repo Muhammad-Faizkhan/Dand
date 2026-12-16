@@ -20,6 +20,7 @@ import '../../widgets/image_source_sheet.dart';
 import '../../widgets/upgrade_prompt.dart';
 import '../../core/api/api_client.dart';
 import '../../models/models.dart';
+import '../../widgets/busy_tap.dart';
 
 /// Step 2 of the add-item flow: confirm what the scan detected and list it.
 class ItemFormScreen extends StatelessWidget {
@@ -290,16 +291,25 @@ class CollectionFormScreen extends StatefulWidget {
 }
 
 class _CollectionFormScreenState extends State<CollectionFormScreen> {
-  late final _title = TextEditingController(
-    text: widget.editing?.name ?? (context.read<CollectionsController>().client == null ? 'Event 5' : ''),
-  );
-  late final _desc = TextEditingController(text: widget.editing?.description ?? '');
+  late final TextEditingController _title;
+  late final TextEditingController _desc;
   String? _coverPath;
   late bool _private = widget.editing?.isPrivate ?? false;
   bool _saving = false;
 
   bool get isCategory => widget.isCategory;
   bool get isEdit => widget.editing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not lazily: "Add to Collection" never shows the title, so a lazy field was
+    // first read in dispose(), where looking up the provider throws.
+    _title = TextEditingController(
+      text: widget.editing?.name ?? (context.read<CollectionsController>().client == null ? 'Event 5' : ''),
+    );
+    _desc = TextEditingController(text: widget.editing?.description ?? '');
+  }
 
   @override
   void dispose() {
@@ -424,8 +434,10 @@ class _CollectionFormScreenState extends State<CollectionFormScreen> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(25.w, 0, 25.w, 30.h),
-            child: GestureDetector(
+            child: BusyTap(
               onTap: _saving ? null : _submit,
+              builder: (context, onTap, busy) => GestureDetector(
+              onTap: onTap,
               child: Container(
                 height: 58.h,
                 alignment: Alignment.center,
@@ -434,7 +446,7 @@ class _CollectionFormScreenState extends State<CollectionFormScreen> {
                   gradient: live ? AppColors.redGradient : null,
                   borderRadius: BorderRadius.circular(15.r),
                 ),
-                child: Text(
+                child: busy ? const ButtonSpinner() : Text(
                   isEdit
                       ? (_saving ? 'Saving…' : 'Save Changes')
                       : _saving
@@ -442,6 +454,7 @@ class _CollectionFormScreenState extends State<CollectionFormScreen> {
                       : (isCategory ? 'Create Collection Category' : 'Add to Collection'),
                   style: AppText.button.copyWith(fontSize: 14.4.sp),
                 ),
+              ),
               ),
             ),
           ),

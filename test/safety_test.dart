@@ -38,7 +38,8 @@ class _Server {
   var blockedByMe = false;
 
   ApiClient client() => ApiClient(
-    tokens: MemoryTokenStore(),
+    // Signed in, so requests carry an Authorization header.
+    tokens: MemoryTokenStore()..save('access', 'refresh'),
     baseUrl: 'https://api.test',
     httpClient: MockClient((req) async {
       requests.add(req);

@@ -10,6 +10,7 @@ import '../core/utils/responsive.dart';
 import 'api_feedback.dart';
 import 'buttons.dart';
 import 'confirm_dialog.dart';
+import 'busy_tap.dart';
 
 /// Report and block, from a profile, a chat, a message or a listing.
 ///
@@ -49,8 +50,10 @@ class SafetyActions {
     if (result == null || !context.mounted) return;
     final api = SafetyApi(client);
     try {
-      await api.report(target: target, targetId: targetId, reason: result.reason, details: result.details);
-      if (result.block && userId != null) await api.block(userId);
+      await runWithLoader(context, () async {
+        await api.report(target: target, targetId: targetId, reason: result.reason, details: result.details);
+        if (result.block && userId != null) await api.block(userId);
+      });
       if (!context.mounted) return;
       showAppMessage(
         context,
@@ -79,7 +82,7 @@ class SafetyActions {
     );
     if (sure != true || !context.mounted) return false;
     try {
-      await SafetyApi(client).block(userId);
+      await runWithLoader(context, () => SafetyApi(client).block(userId));
       if (context.mounted) showAppMessage(context, '$name is blocked.');
       return true;
     } on ApiException catch (e) {

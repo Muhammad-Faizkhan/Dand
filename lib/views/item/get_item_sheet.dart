@@ -11,6 +11,7 @@ import '../../core/routes/app_routes.dart';
 import '../../models/models.dart';
 import '../../core/utils/responsive.dart';
 import '../../widgets/offer_dialog.dart';
+import '../../widgets/busy_tap.dart';
 
 /// "How would you like to get this item?" bottom sheet.
 class GetItemSheet extends StatelessWidget {
@@ -179,7 +180,10 @@ Future<void> _makeOffer(BuildContext context, ChipItem item) async {
     return;
   }
   try {
-    await client.post('/api/orders/requests', body: {'listingId': listingId, 'offerAmountCents': cents});
+    await runWithLoader(
+      context,
+      () => client.post('/api/orders/requests', body: {'listingId': listingId, 'offerAmountCents': cents}),
+    );
     say("Offer sent. You'll get a notification when the seller answers.");
   } on ApiException catch (e) {
     say(e.message);

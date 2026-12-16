@@ -10,6 +10,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/image_source_sheet.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/busy_tap.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -98,7 +99,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             SizedBox(height: AppLayout.top(64)),
             SettingsHeader(
               title: 'Edit Profile',
-              trailing: GestureDetector(
+              trailing: LoadingTap(
                 onTap: _saving ? null : _save,
                 child: Text(_saving ? 'Saving…' : 'Save', style: AppText.link.copyWith(fontSize: 15.2.sp)),
               ),

@@ -18,6 +18,7 @@ import '../../widgets/common.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../widgets/upgrade_prompt.dart';
+import '../../widgets/busy_tap.dart';
 
 /// Segmented pill selector shared by the order screens.
 class SegmentedTabs extends StatelessWidget {
@@ -432,7 +433,7 @@ class _OrderRequestsScreenState extends State<OrderRequestsScreen> {
             image: AppAssets.chipHighStakes,
             chip: chip,
             trailing: canRespond
-                ? GestureDetector(
+                ? LoadingTap(
                     onTap: () => _respond(r, title),
                     child: Text(
                       'Respond',

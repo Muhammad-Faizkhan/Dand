@@ -10,6 +10,7 @@ import '../core/constants/app_text_styles.dart';
 import '../core/routes/app_routes.dart';
 import 'confirm_dialog.dart';
 import '../core/utils/responsive.dart';
+import 'busy_tap.dart';
 
 /// The maroon slide-in menu from the Home header.
 class SideMenu extends StatelessWidget {
@@ -160,8 +161,10 @@ class SideMenu extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 22.h),
-                child: GestureDetector(
+                child: BusyTap(
                   onTap: () => _confirmLogout(context),
+                  builder: (context, onTap, busy) => GestureDetector(
+                  onTap: onTap,
                   child: Container(
                     height: 54.h,
                     alignment: Alignment.center,
@@ -169,10 +172,13 @@ class SideMenu extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(color: AppColors.white.withValues(alpha: 0.18)),
                     ),
-                    child: Text(
+                    child: busy
+                        ? const ButtonSpinner(color: AppColors.red, label: 'Log Out')
+                        : Text(
                       'Log Out',
                       style: AppText.button.copyWith(fontSize: 13.6.sp, color: AppColors.red),
                     ),
+                  ),
                   ),
                 ),
               ),

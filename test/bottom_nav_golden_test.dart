@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dandcollection/controllers/app_controller.dart';
+import 'package:dandcollection/controllers/notifications_controller.dart';
 import 'package:dandcollection/controllers/user_controller.dart';
 import 'package:dandcollection/core/theme/app_theme.dart';
 import 'package:dandcollection/views/main/home_screen.dart';
@@ -52,6 +53,8 @@ void main() {
             ChangeNotifierProvider(create: (_) => MarketplaceController()),
             ChangeNotifierProvider(create: (_) => WishlistController()),
             ChangeNotifierProvider(create: (_) => TradeController()),
+            ChangeNotifierProvider(create: (_) => ChatController()),
+            ChangeNotifierProvider(create: (_) => NotificationsController()),
           ],
           child: ScreenUtilInit(
             designSize: const Size(390, 844),

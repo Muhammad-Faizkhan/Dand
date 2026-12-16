@@ -88,7 +88,7 @@ class CheckoutController extends ChangeNotifier {
       if (secret != null) {
         final key = checkout.publishableKey;
         if (key == null || key.isEmpty) {
-          await api.abandon(orderId);
+          await api.abandon(orderId).catchError((_) {});
           return (outcome: PayOutcome.failed, orderId: null, message: "Card payments aren't set up yet.");
         }
         if (Stripe.publishableKey != key) {
@@ -116,6 +116,12 @@ class CheckoutController extends ChangeNotifier {
       );
     } on ApiException catch (e) {
       return (outcome: PayOutcome.failed, orderId: null, message: e.message);
+    } catch (e) {
+      // The payment sheet couldn't start (a bad key, a platform error). Free the
+      // chip and say so, rather than leaving it on hold with no message.
+      debugPrint('Payment sheet failed: $e');
+      if (orderId != null) await api.abandon(orderId).catchError((_) {});
+      return (outcome: PayOutcome.failed, orderId: null, message: "Couldn't start the card payment. Try again.");
     } finally {
       paying = false;
       notifyListeners();

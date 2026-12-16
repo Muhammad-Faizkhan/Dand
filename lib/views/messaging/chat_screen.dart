@@ -11,6 +11,7 @@ import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
 import '../../widgets/safety_actions.dart';
+import '../../widgets/busy_tap.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.user, this.thread});
@@ -296,8 +297,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                     SizedBox(width: 12.w),
-                    GestureDetector(
+                    BusyTap(
                       onTap: () => _send(chat),
+                      loading: _sending,
+                      builder: (context, onTap, busy) => GestureDetector(
+                      onTap: onTap,
                       child: Container(
                         width: 48.w,
                         height: 48.w,
@@ -306,7 +310,10 @@ class _ChatScreenState extends State<ChatScreen> {
                           color: AppColors.redSolid,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.send_rounded, size: 17.6.sp, color: AppColors.white),
+                        child: busy
+                            ? ButtonSpinner(size: 18.r, label: 'Send')
+                            : Icon(Icons.send_rounded, size: 17.6.sp, color: AppColors.white),
+                      ),
                       ),
                     ),
                   ],

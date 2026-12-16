@@ -12,6 +12,7 @@ import '../../widgets/api_feedback.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/auth_widgets.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/busy_tap.dart';
 
 /// Shared by "Enter the code" (sign-up) and "Enter OTP" (password reset), so
 /// both flows get the same input and the same resend countdown.
@@ -132,8 +133,9 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                 Row(
                   children: [
                     const Spacer(),
-                    GestureDetector(
+                    LoadingTap(
                       behavior: HitTestBehavior.opaque,
+                      color: AppColors.redSolid,
                       onTap: canResend ? _resend : null,
                       child: Text(
                         'Resend code',
@@ -158,7 +160,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                 SizedBox(height: 20.h),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 32.w),
-                  child: PrimaryButton(label: 'Verify', height: 54.h, radius: 27.r, onTap: _verify),
+                  child: PrimaryButton(label: 'Verify', height: 54.h, radius: 27.r, loading: auth.busy, onTap: _verify),
                 ),
               ],
             ),

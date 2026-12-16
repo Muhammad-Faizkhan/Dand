@@ -15,6 +15,7 @@ import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/busy_tap.dart';
 
 /// Track Order for a real purchase. Buyer and seller see the same timeline;
 /// each gets the buttons for their next step.
@@ -65,13 +66,16 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     }
   }
 
-  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.surfaceAlt,
-      content: Text(text, style: AppText.body.copyWith(fontSize: 12.8.sp)),
-    ),
-  );
+  void _say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.surfaceAlt,
+        content: Text(text, style: AppText.body.copyWith(fontSize: 12.8.sp)),
+      ),
+    );
+  }
 
   Future<void> _advance(String status, {String? tracking}) async {
     final api = _api;
@@ -82,6 +86,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       if (mounted) setState(() => _order = order);
     } on ApiException catch (e) {
       _say(e.message);
+      // The change may have gone through before the connection dropped.
+      if (mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -359,7 +365,7 @@ class _InfoCard extends StatelessWidget {
   final String title;
   final String body;
   final String? action;
-  final VoidCallback? onAction;
+  final TapAction? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -384,7 +390,7 @@ class _InfoCard extends StatelessWidget {
                 Text(body, style: AppText.bodyDim.copyWith(fontSize: 12.8.sp, height: 1.45)),
                 if (action != null) ...[
                   SizedBox(height: 10.h),
-                  GestureDetector(
+                  LoadingTap(
                     onTap: onAction,
                     child: Text(action!, style: AppText.link.copyWith(fontSize: 13.2.sp, color: const Color(0xFF7E97F0))),
                   ),

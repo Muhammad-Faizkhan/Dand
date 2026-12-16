@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_text_styles.dart';
+import 'busy_tap.dart';
 
 /// The primary red gradient CTA used across the whole app, glow included.
+/// Shows a loader while the future returned by [onTap] runs.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -17,10 +19,11 @@ class PrimaryButton extends StatelessWidget {
     this.glow = true,
     this.gradient,
     this.glowColor,
+    this.loading = false,
   });
 
   final String label;
-  final VoidCallback? onTap;
+  final TapAction? onTap;
   final double? height;
   final bool enabled;
   final double? radius;
@@ -30,36 +33,45 @@ class PrimaryButton extends StatelessWidget {
   final Gradient? gradient;
   final Color? glowColor;
 
+  /// Shows the loader for work that wasn't started by tapping this button.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius ?? 16.r);
-    return Opacity(
-      opacity: enabled ? 1 : 0.38,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          height: height ?? 56.h,
-          decoration: BoxDecoration(
-            gradient: gradient ?? AppColors.redGradient,
-            borderRadius: r,
-            boxShadow: glow && enabled
-                ? [
-                    BoxShadow(
-                      color: (glowColor ?? AppColors.red).withValues(alpha: 0.35),
-                      blurRadius: 26.r,
-                      spreadRadius: -2,
-                      offset: Offset(0, 8.h),
+    return BusyTap(
+      onTap: enabled ? onTap : null,
+      loading: loading,
+      builder: (context, onTap, busy) => Opacity(
+        opacity: enabled || busy ? 1 : 0.38,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: height ?? 56.h,
+            decoration: BoxDecoration(
+              gradient: gradient ?? AppColors.redGradient,
+              borderRadius: r,
+              boxShadow: glow && (enabled || busy)
+                  ? [
+                      BoxShadow(
+                        color: (glowColor ?? AppColors.red).withValues(alpha: 0.35),
+                        blurRadius: 26.r,
+                        spreadRadius: -2,
+                        offset: Offset(0, 8.h),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Center(
+              child: busy
+                  ? ButtonSpinner(label: label)
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (icon != null) ...[icon!, SizedBox(width: 8.w)],
+                        Text(label, style: textStyle ?? AppText.button),
+                      ],
                     ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[icon!, SizedBox(width: 8.w)],
-                Text(label, style: textStyle ?? AppText.button),
-              ],
             ),
           ),
         ),
@@ -69,6 +81,7 @@ class PrimaryButton extends StatelessWidget {
 }
 
 /// Flat dark button with a hairline border ("I HAVE THIS", "Upload", ...).
+/// Shows a loader while the future returned by [onTap] runs.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,
@@ -83,7 +96,7 @@ class SecondaryButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback? onTap;
+  final TapAction? onTap;
   final double? height;
   final double? radius;
   final Widget? icon;
@@ -93,22 +106,27 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return BusyTap(
       onTap: onTap,
-      child: Container(
-        height: height ?? 56.h,
-        decoration: BoxDecoration(
-          color: color ?? AppColors.surface,
-          borderRadius: BorderRadius.circular(radius ?? 16.r),
-          border: Border.all(color: borderColor ?? AppColors.border, width: 1),
-        ),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[icon!, SizedBox(width: 8.w)],
-              Text(label, style: textStyle ?? AppText.button),
-            ],
+      builder: (context, onTap, busy) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: height ?? 56.h,
+          decoration: BoxDecoration(
+            color: color ?? AppColors.surface,
+            borderRadius: BorderRadius.circular(radius ?? 16.r),
+            border: Border.all(color: borderColor ?? AppColors.border, width: 1),
+          ),
+          child: Center(
+            child: busy
+                ? ButtonSpinner(label: label, color: textStyle?.color)
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[icon!, SizedBox(width: 8.w)],
+                      Text(label, style: textStyle ?? AppText.button),
+                    ],
+                  ),
           ),
         ),
       ),

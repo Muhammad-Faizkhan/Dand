@@ -15,6 +15,7 @@ import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/api_feedback.dart';
 import '../../widgets/common.dart';
+import '../../widgets/busy_tap.dart';
 
 class ChoosePlanScreen extends StatefulWidget {
   const ChoosePlanScreen({super.key, this.showBack = true});
@@ -317,7 +318,7 @@ class _StoreFooterState extends State<_StoreFooter> {
     final linkStyle = AppText.link.copyWith(fontSize: 12.8.sp);
     return Column(
       children: [
-        GestureDetector(
+        LoadingTap(
           key: const Key('restore-purchases'),
           behavior: HitTestBehavior.opaque,
           onTap: _busy ? null : _restore,

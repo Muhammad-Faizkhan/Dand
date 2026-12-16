@@ -13,6 +13,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
 import '../../widgets/safety_actions.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/busy_tap.dart';
 
 /// Settings -> Blocked Users: everyone this account has blocked, with Unblock.
 class BlockedUsersScreen extends StatefulWidget {
@@ -109,7 +110,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                       Expanded(
                         child: Text(u.name, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(fontSize: 14.4.sp)),
                       ),
-                      GestureDetector(
+                      LoadingTap(
                         key: Key('unblock-${u.id}'),
                         onTap: () => _unblock(u),
                         child: Text('Unblock', style: AppText.link.copyWith(fontSize: 13.6.sp)),

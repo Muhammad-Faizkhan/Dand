@@ -135,6 +135,9 @@ void main() {
             ChangeNotifierProvider(create: (_) => UserController()),
             ChangeNotifierProvider(create: (_) => MarketplaceController()),
             ChangeNotifierProvider(create: (_) => WishlistController()),
+            ChangeNotifierProvider(create: (_) => TradeController()),
+            ChangeNotifierProvider(create: (_) => ChatController()),
+            ChangeNotifierProvider(create: (_) => NotificationsController()),
           ],
           // The production wrapper, so these goldens guard the real
           // design-size selection. Every case here renders at 390x844, where

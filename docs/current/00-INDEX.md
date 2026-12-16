@@ -21,8 +21,8 @@ for history, not for how the app works today.
   (`Muhammad-Faizkhan/Dand`). Sections below that say "no backend" / "no git"
   are out of date.
 * `fvm flutter analyze` has no errors or warnings. **`fvm flutter test` is
-  120 passed / 82 failed** — causes in
-  [`../SESSION-2026-12-08.md`](../SESSION-2026-12-08.md).
+  137 passed / 72 failed** — causes in
+  [`../SESSION-2026-12-16.md`](../SESSION-2026-12-16.md).
 
 ## Session logs
 
@@ -30,6 +30,7 @@ Newest first. The most recent doubles as the current state of play.
 
 | Date | |
 |---|---|
+| [`../SESSION-2026-12-16.md`](../SESSION-2026-12-16.md) | 1.0.1 (4) build, button loader, Stripe check, test fixes |
 | [`../SESSION-2026-12-08.md`](../SESSION-2026-12-08.md) | OTP removed from screen, iOS Maps key, test triage |
 | [`../SESSION-2026-12-04.md`](../SESSION-2026-12-04.md) | Android release, Play subscriptions, Windows → Mac handoff |
 | [`SESSION-2026-09-15.md`](SESSION-2026-09-15.md) | Responsive/tablet support; goldens regenerated |

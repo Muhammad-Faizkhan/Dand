@@ -10,6 +10,7 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_text_styles.dart';
 import '../models/models.dart';
 import 'api_feedback.dart';
+import 'busy_tap.dart';
 
 /// Pops up over the main tabs while the user is within 50 m of a dealer they
 /// can check in at. Only runs while the app is open.
@@ -121,12 +122,17 @@ class _CheckInBannerState extends State<CheckInBanner> with WidgetsBindingObserv
                 ],
               ),
             ),
-            GestureDetector(
+            BusyTap(
               onTap: _busy ? null : () => _checkIn(dealers, here),
+              builder: (context, onTap, busy) => GestureDetector(
+              onTap: onTap,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
                 decoration: BoxDecoration(gradient: AppColors.redGradient, borderRadius: BorderRadius.circular(10.r)),
-                child: Text(_busy ? '…' : 'Check In', style: AppText.buttonSm.copyWith(fontSize: 12.sp)),
+                child: busy
+                    ? ButtonSpinner(size: 16.r, label: 'Check In')
+                    : Text('Check In', style: AppText.buttonSm.copyWith(fontSize: 12.sp)),
+              ),
               ),
             ),
             IconButton(
