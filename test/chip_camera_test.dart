@@ -213,7 +213,7 @@ void main() {
     await _openCamera(tester);
 
     expect(find.byType(ChipCameraScreen), findsOneWidget);
-    expect(find.text('Fit the chip inside the circle'), findsOneWidget);
+    expect(find.text('Fit the chip inside the circle · tap to focus'), findsOneWidget);
     expect(find.text('1.0×'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Zoom in'));

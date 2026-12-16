@@ -3,6 +3,7 @@ import '../../widgets/chip_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
+import '../../controllers/notifications_controller.dart';
 import '../../controllers/user_controller.dart';
 import '../../core/utils/format.dart';
 import '../../core/constants/app_assets.dart';
@@ -76,12 +77,14 @@ class HomeScreen extends StatelessWidget {
                 _HeaderAction(
                   asset: AppAssets.iconMessages,
                   fallback: Icons.forum_rounded,
+                  dot: context.watch<ChatController>().unreadCount > 0,
                   onTap: () => Navigator.pushNamed(context, AppRoutes.messages),
                 ),
                 SizedBox(width: 12.w),
                 _HeaderAction(
                   asset: AppAssets.iconNotifications,
                   fallback: Icons.notifications_rounded,
+                  dot: !live || context.watch<NotificationsController>().unreadCount > 0,
                   onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
                 ),
               ],
@@ -92,7 +95,7 @@ class HomeScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
             child: Row(
               children: [
-                _StatCard(value: live ? '${u?.itemCount ?? 0}' : '247', label: 'Collection', onTap: () => onTab(1)),
+                _StatCard(value: live ? '${u?.itemCount ?? 0}' : '247', label: 'Collection', onTap: () => Navigator.pushNamed(context, AppRoutes.collections)),
                 SizedBox(width: 12.w),
                 _StatCard(
                   value: live ? '${u?.tradeCount ?? 0}' : '127',
@@ -247,9 +250,12 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({required this.asset, required this.fallback, this.onTap});
+  const _HeaderAction({required this.asset, required this.fallback, this.dot = false, this.onTap});
 
   final String asset;
+
+  /// Red dot for something unread.
+  final bool dot;
   final IconData fallback;
   final VoidCallback? onTap;
 
@@ -275,19 +281,20 @@ class _HeaderAction extends StatelessWidget {
                 color: AppColors.white,
               ),
             ),
-            Positioned(
-              right: 2.w,
-              top: 2.h,
-              child: Container(
-                width: 10.w,
-                height: 10.w,
-                decoration: BoxDecoration(
-                  color: AppColors.redSolid,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.background, width: 1.5),
+            if (dot)
+              Positioned(
+                right: 2.w,
+                top: 2.h,
+                child: Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.redSolid,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.background, width: 1.5),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

@@ -72,13 +72,13 @@ void main() {
     expect(sell.scan!.summary, 'Bristol CT · \$5');
     expect(seen.where((r) => r.url.path == '/api/items'), isEmpty, reason: 'scanning must not create the item');
 
-    sell.titleCtrl.text = 'Bristol \$5 (corrected)';
     final result = await sell.save();
 
     expect(result.status, SaveStatus.saved);
     final create = seen.whereType<http.Request>().singleWhere((r) => r.url.path == '/api/items');
     final body = jsonDecode(create.body) as Map<String, dynamic>;
-    expect(body['title'], 'Bristol \$5 (corrected)', reason: "the user's edit wins over the scan");
+    expect(body['title'], 'Harley-Davidson of Bristol', reason: 'a chip is named after its dealership');
+    expect(body.containsKey('rarity'), isFalse, reason: 'rarity was removed');
     expect(body['brand'], 'Harley-Davidson of Bristol');
     expect(body['dealerId'], 214);
     expect(body['year'], 2004);
@@ -169,6 +169,6 @@ void main() {
     expect(sell.scan, isNull);
     expect(sell.scanError, contains("Couldn't read the chip"));
     expect(sell.titleCtrl.text, isEmpty);
-    expect(sell.canSave, isFalse, reason: 'needs a title before saving');
+    expect(sell.canSave, isFalse, reason: "needs a dealership (the chip's name) before saving");
   });
 }

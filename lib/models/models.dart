@@ -97,7 +97,8 @@ class ChipItem {
       itemId: json['id'] as int?,
       listingId: listing?['id'] as int?,
       sellerId: json['ownerId'] as int?,
-      name: json['title'] as String? ?? 'Untitled',
+      // The chip's name is its dealership; older chips keep their typed title until re-saved.
+      name: (json['dealer'] as Map<String, dynamic>?)?['name'] as String? ?? json['title'] as String? ?? 'Untitled',
       image: 'assets/images/chip_buckeye_big.jpg',
       imageUrl: images.isNotEmpty ? (images.first as Map<String, dynamic>)['url'] as String? : null,
       price: cents / 100,
@@ -342,6 +343,7 @@ class Dealer {
     this.id,
     this.nextCheckInAt,
     this.closed = false,
+    this.boutique = false,
   });
 
   factory Dealer.fromJson(Map<String, dynamic> json) {
@@ -358,6 +360,7 @@ class Dealer {
       id: json['id'] as int?,
       nextCheckInAt: DateTime.tryParse(json['nextCheckInAt'] as String? ?? '')?.toLocal(),
       closed: json['closedAt'] != null,
+      boutique: json['boutique'] == true,
     );
   }
 
@@ -373,9 +376,12 @@ class Dealer {
   /// When this user may check in here again; null if they never have.
   final DateTime? nextCheckInAt;
 
-  /// The dealership has closed. It stays on the map and in the chip picker
-  /// (its chips are still collectible) but gives no check-in points.
+  /// The dealership has closed. It is off the map but stays in the chip picker
+  /// (its chips are still collectible) and gives no check-in points.
   final bool closed;
+
+  /// A retail store, boutique or outpost rather than a full dealership (bag on the map pin).
+  final bool boutique;
 
   String get displayName => closed ? '$name (Closed)' : name;
 

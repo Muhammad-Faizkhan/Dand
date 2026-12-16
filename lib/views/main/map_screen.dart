@@ -12,6 +12,7 @@ import '../../core/utils/app_data.dart';
 import '../../core/utils/layout.dart';
 import '../../core/utils/maps_availability.dart';
 import '../../models/models.dart';
+import '../../widgets/dealer_pin.dart';
 
 /// Live dark-tiled map with the dealer pins from the design.
 class MapScreen extends StatelessWidget {
@@ -25,15 +26,19 @@ class MapScreen extends StatelessWidget {
     final ctrl = context.watch<DealersController?>();
     final live = ctrl?.client != null;
     if (live) WidgetsBinding.instance.addPostFrameCallback((_) => ctrl!.load());
-    final dealers = live ? ctrl!.dealers : AppData.dealers;
-    final center = live ? ctrl!.center : const LatLng(40.6939, -74.2807);
+    final focus = live ? ctrl!.focus : null;
+    // A dealer picked in search may be far from the nearby list: add its pin.
+    final dealers = live
+        ? [...ctrl!.dealers, if (focus != null && !ctrl.dealers.any((d) => d.id == focus.id)) focus]
+        : AppData.dealers;
+    final center = focus != null ? LatLng(focus.lat, focus.lng) : (live ? ctrl!.center : const LatLng(40.6939, -74.2807));
     // An iOS build without a Maps key would crash on the Google map, so it gets OSM too.
     final google = live && MapsAvailability.googleReady;
     return Stack(
       children: [
         if (google)
           Positioned.fill(
-            child: _GoogleDealerMap(dealers: dealers, center: center, located: ctrl!.located),
+            child: _GoogleDealerMap(dealers: dealers, center: center, located: ctrl!.located, focus: focus),
           ),
         // Demo mode (no API) keeps the OpenStreetMap view, which the screenshot tests use.
         if (!google)
@@ -43,7 +48,7 @@ class MapScreen extends StatelessWidget {
             key: ValueKey(center),
             options: MapOptions(
               initialCenter: center,
-              initialZoom: live ? 9.5 : 11.2,
+              initialZoom: focus != null ? 13 : (live ? 9.5 : 11.2),
               interactionOptions: InteractionOptions(
                 flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
               ),
@@ -89,7 +94,7 @@ class MapScreen extends StatelessWidget {
                     Marker(
                       point: LatLng(d.lat, d.lng),
                       width: 170.w,
-                      height: 62.h,
+                      height: 72.h,
                       alignment: Alignment.topCenter,
                       child: _DealerPin(dealer: d),
                     ),
@@ -233,9 +238,11 @@ class _DealerPin extends StatelessWidget {
               shadows: const [Shadow(color: Colors.black, blurRadius: 6)],
             ),
           ),
-          SizedBox(height: 4.h),
-          // Closed dealerships stay on the map, greyed out.
-          Icon(Icons.place, size: 24.sp, color: dealer.closed ? AppColors.white.withValues(alpha: 0.35) : AppColors.white),
+          SizedBox(height: 2.h),
+          CustomPaint(
+            size: DealerPinStyle.size,
+            painter: DealerPinPainter(boutique: dealer.boutique, checkedIn: dealer.checkedIn),
+          ),
         ],
       ),
     );
@@ -245,11 +252,14 @@ class _DealerPin extends StatelessWidget {
 /// Google's map for signed-in use: dark style, one pin per dealer. Closed dealers are faded
 /// and the ones this user has checked in at are blue. Tapping a pin's label opens the list.
 class _GoogleDealerMap extends StatefulWidget {
-  const _GoogleDealerMap({required this.dealers, required this.center, required this.located});
+  const _GoogleDealerMap({required this.dealers, required this.center, required this.located, this.focus});
 
   final List<Dealer> dealers;
   final LatLng center;
   final bool located;
+
+  /// A dealer picked in search: the map flies there and opens its pin.
+  final Dealer? focus;
 
   @override
   State<_GoogleDealerMap> createState() => _GoogleDealerMapState();
@@ -258,6 +268,29 @@ class _GoogleDealerMap extends StatefulWidget {
 class _GoogleDealerMapState extends State<_GoogleDealerMap> {
   gm.GoogleMapController? _map;
 
+  /// Pin images by look: "boutique-checkedIn". Empty until drawn; the default pin shows meanwhile.
+  final Map<String, gm.BitmapDescriptor> _pins = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPins();
+  }
+
+  Future<void> _loadPins() async {
+    for (final boutique in [false, true]) {
+      for (final checkedIn in [false, true]) {
+        final pin = await DealerPinBitmaps.get(boutique: boutique, checkedIn: checkedIn);
+        if (!mounted) return;
+        setState(() => _pins['$boutique-$checkedIn'] = pin);
+      }
+    }
+  }
+
+  gm.BitmapDescriptor _pinFor(Dealer d) =>
+      _pins['${d.boutique}-${d.checkedIn}'] ??
+      gm.BitmapDescriptor.defaultMarkerWithHue(d.checkedIn ? gm.BitmapDescriptor.hueAzure : gm.BitmapDescriptor.hueOrange);
+
   gm.LatLng get _center => gm.LatLng(widget.center.latitude, widget.center.longitude);
 
   @override
@@ -265,7 +298,22 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
     super.didUpdateWidget(old);
     // Centre on the phone once, when its location first comes in; the 2-minute check-in refreshes
     // after that would otherwise pull the map back while the user is looking elsewhere.
-    if (!old.located && widget.located) _map?.animateCamera(gm.CameraUpdate.newLatLngZoom(_center, 9.5));
+    final focus = widget.focus;
+    if (focus != null && !identical(focus, old.focus)) {
+      _flyTo(focus);
+    } else if (focus == null && !old.located && widget.located) {
+      _map?.animateCamera(gm.CameraUpdate.newLatLngZoom(_center, 9.5));
+    }
+  }
+
+  gm.MarkerId _idOf(Dealer d) => gm.MarkerId('${d.id ?? d.name}');
+
+  Future<void> _flyTo(Dealer d) async {
+    final map = _map;
+    if (map == null) return;
+    await map.animateCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(d.lat, d.lng), 13));
+    // The marker exists after this frame's rebuild.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _map?.showMarkerInfoWindow(_idOf(d)));
   }
 
   @override
@@ -283,18 +331,18 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
       myLocationButtonEnabled: false,
       mapToolbarEnabled: false,
       zoomControlsEnabled: false,
-      onMapCreated: (controller) => _map = controller,
+      onMapCreated: (controller) {
+        _map = controller;
+        if (widget.focus != null) _flyTo(widget.focus!);
+      },
       markers: {
         for (final d in widget.dealers)
           gm.Marker(
-            markerId: gm.MarkerId('${d.id ?? d.name}'),
+            markerId: _idOf(d),
             position: gm.LatLng(d.lat, d.lng),
-            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
-              d.nextCheckInAt != null ? gm.BitmapDescriptor.hueAzure : gm.BitmapDescriptor.hueRed,
-            ),
-            alpha: d.closed ? 0.45 : 1,
+            icon: _pinFor(d),
             infoWindow: gm.InfoWindow(
-              title: d.displayName,
+              title: d.boutique ? '${d.displayName} · Boutique' : d.displayName,
               snippet: [d.address, d.distance].where((s) => s.isNotEmpty).join(' · '),
               onTap: () => Navigator.pushNamed(context, AppRoutes.mapDealers),
             ),

@@ -74,7 +74,7 @@ class GetItemSheet extends StatelessWidget {
                   Text(item.name, style: AppText.h2.copyWith(fontSize: 17.6.sp)),
                   SizedBox(height: 5.h),
                   Text(
-                    '${item.priceLabel} · ${item.rarity.label}',
+                    item.priceLabel,
                     style: AppText.bodyDim.copyWith(fontSize: 13.2.sp),
                   ),
                 ],

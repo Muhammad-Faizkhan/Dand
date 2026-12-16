@@ -17,7 +17,6 @@ class FiltersScreen extends StatefulWidget {
 
 class _FiltersScreenState extends State<FiltersScreen> {
   static const _categories = ['Casino chips', 'Coins', 'Pins', 'Patches'];
-  static const _rarities = ['Common', 'Rare', 'Ultra Rare', 'Legendary'];
   static const _sorts = ['Nearest', 'Newest', 'Price ↑'];
 
   final Set<String> _cats = {'Casino chips'};
@@ -77,10 +76,6 @@ class _FiltersScreenState extends State<FiltersScreen> {
                     (c) => _cats.contains(c),
                     (c) => setState(() => _cats.contains(c) ? _cats.remove(c) : _cats.add(c)),
                   ),
-                  SizedBox(height: 26.h),
-                  _label('Rarity'),
-                  SizedBox(height: 14.h),
-                  _pills(_rarities, (c) => mk.rarities.contains(c), mk.toggleRarity),
                   SizedBox(height: 26.h),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
