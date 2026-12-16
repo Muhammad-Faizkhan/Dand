@@ -7,7 +7,7 @@ import 'token_store.dart';
 
 /// Pass `--dart-define=API_URL=http://10.0.2.2:4000` to point a build at a
 /// local backend; everything else talks to the Railway deployment.
-const apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'https://dandbackend-production.up.railway.app');
+const apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.dandcollection.com');
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message, [this.details]);
