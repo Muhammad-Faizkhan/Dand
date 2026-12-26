@@ -10,21 +10,41 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
+import '../../models/item_type.dart';
 import '../../widgets/image_source_sheet.dart';
 
-/// Live camera with a circular guide, used only when adding a chip (Add Item /
-/// Add to Marketplace). The chip is lined up inside the circle and the saved
-/// photo is the square around that circle, so the chip fills the image.
+/// What the item camera hands back: the front, and the back when it was taken.
+typedef ItemPhotos = ({String front, String? back});
+
+/// Live camera with a circle or rectangle guide, used only when adding an item
+/// (Add Item / Add to Marketplace). The item is lined up inside the guide and the
+/// saved photo is the box around it, so the item fills the image. For items with
+/// two sides it then asks for the back, which can be skipped.
 ///
 /// Every other photo in the app (profile, covers, feedback) keeps the normal
 /// system camera via [ImageSourceSheet].
 ///
-/// Pops with the path of the photo to use (cropped camera shot, or a gallery
-/// pick), or null if the user closed it.
+/// Pops with the photos to use (cropped camera shots, or a gallery pick), or
+/// null if the user closed it. With [backOnly] the one photo taken is `front`.
 class ChipCameraScreen extends StatefulWidget {
-  const ChipCameraScreen({super.key});
+  const ChipCameraScreen({super.key, this.type = ItemType.chip, this.backOnly = false});
 
-  static Route<String> route() => MaterialPageRoute<String>(builder: (_) => const ChipCameraScreen());
+  final ItemType type;
+
+  /// Taking just the back, for an item whose front is already there.
+  final bool backOnly;
+
+  static Route<ItemPhotos> route({ItemType type = ItemType.chip, bool backOnly = false}) =>
+      MaterialPageRoute<ItemPhotos>(builder: (_) => ChipCameraScreen(type: type, backOnly: backOnly));
+
+  /// US and Canadian plates are 12 x 6 in.
+  static const double plateRatio = 2;
+
+  /// The camera opens zoomed in by this much. At 1x a 39 mm chip only fills the
+  /// guide with the phone about 8 cm away, closer than most phone lenses can focus
+  /// (iPhone main cameras need 15-24 cm), so chips came out blurry. At 2x the
+  /// phone is held twice as far away, where auto-focus works.
+  static const double startZoom = 2;
 
   /// Circle diameter in design units, and where its centre sits as a fraction
   /// of the screen height.
@@ -34,25 +54,20 @@ class ChipCameraScreen extends StatefulWidget {
   /// Zoom changes by this much per +/- tap.
   static const double zoomStep = 0.5;
 
-  /// The part of a photo (already upright) that sits under the circle, when
-  /// the photo is shown like the preview: centred and covering [view].
-  /// Returns the square around the circle in photo pixels, kept inside the photo.
-  static Rect cropRectFor({
-    required Size view,
-    required Offset circleCenter,
-    required double circleRadius,
-    required Size photo,
-  }) {
+  /// The part of a photo (already upright) that sits under the guide, when the
+  /// photo is shown like the preview: centred and covering [view]. Returns the
+  /// box around the guide in photo pixels, kept inside the photo.
+  static Rect cropRectFor({required Size view, required Rect guide, required Size photo}) {
     final k = math.max(view.width / photo.width, view.height / photo.height);
     final dx = (photo.width * k - view.width) / 2;
     final dy = (photo.height * k - view.height) / 2;
-    var side = (circleRadius * 2) / k;
-    side = math.min(side, math.min(photo.width, photo.height));
-    final cx = (circleCenter.dx + dx) / k;
-    final cy = (circleCenter.dy + dy) / k;
-    final left = (cx - side / 2).clamp(0.0, photo.width - side);
-    final top = (cy - side / 2).clamp(0.0, photo.height - side);
-    return Rect.fromLTWH(left, top, side, side);
+    // Shrinks to fit the photo without changing the guide's proportions.
+    final fit = math.min(1.0, math.min(photo.width * k / guide.width, photo.height * k / guide.height));
+    final w = guide.width * fit / k;
+    final h = guide.height * fit / k;
+    final left = ((guide.center.dx + dx) / k - w / 2).clamp(0.0, photo.width - w);
+    final top = ((guide.center.dy + dy) / k - h / 2).clamp(0.0, photo.height - h);
+    return Rect.fromLTWH(left, top, w, h);
   }
 
   /// Where a point on screen falls on the camera preview, as the 0..1 position
@@ -81,10 +96,17 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
   /// Where the last tap-to-focus landed, shown as a ring for a moment.
   Offset? _focusRing;
 
-  /// The circle centre and screen size from the last layout, so focus can be
+  /// The guide centre and screen size from the last layout, so focus can be
   /// pointed at the chip as soon as the camera is ready.
-  Offset? _circleCenter;
+  Offset? _guideCenter;
   Size? _view;
+
+  late GuideShape _shape = widget.type.shape;
+
+  /// The front, once taken, while the back is being lined up.
+  String? _front;
+
+  bool get _onBack => widget.backOnly || _front != null;
 
   @override
   void initState() {
@@ -151,7 +173,8 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
         _zoom = minZ;
         _error = null;
       });
-      await _focusOnChip();
+      await _setZoom(ChipCameraScreen.startZoom);
+      await _focusOnItem();
     } on CameraException catch (e) {
       _fail(_messageFor(e.code));
     } on MissingPluginException {
@@ -170,10 +193,10 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
     if (mounted) setState(() => _error = message);
   }
 
-  /// Continuous auto-focus, aimed at the middle of the circle. Without a focus
+  /// Continuous auto-focus, aimed at the middle of the guide. Without a focus
   /// point the phone often focuses on the table behind a close-up chip.
-  Future<void> _focusOnChip() async {
-    final center = _circleCenter, view = _view;
+  Future<void> _focusOnItem() async {
+    final center = _guideCenter, view = _view;
     if (center == null || view == null) return;
     await _focusAt(center, view, showRing: false);
   }
@@ -212,7 +235,24 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
     }
   }
 
-  Future<void> _shoot(Size view, Offset center, double radius) async {
+  /// Zooms with the buttons and focuses again: the distance usually changes too.
+  Future<void> _zoomBy(double step) async {
+    await _setZoom(_zoom + step);
+    await _focusOnItem();
+  }
+
+  /// Moves on to the back when the item has one, otherwise closes with the photos.
+  void _use(String path) {
+    if (!mounted) return;
+    if (!widget.backOnly && _front == null && widget.type.hasBack) {
+      setState(() => _front = path);
+      _focusOnItem();
+      return;
+    }
+    Navigator.pop<ItemPhotos>(context, _front == null ? (front: path, back: null) : (front: _front!, back: path));
+  }
+
+  Future<void> _shoot(Size view, Rect guide) async {
     final c = _controller;
     if (c == null || _busy || c.value.isTakingPicture) return;
     setState(() => _busy = true);
@@ -224,11 +264,10 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
           source: shot.path,
           target: '${shot.path}.chip.jpg',
           view: view,
-          circleCenter: center,
-          circleRadius: radius,
+          guide: guide,
         ),
       );
-      if (mounted) Navigator.pop(context, out);
+      _use(out);
     } on CameraException catch (e) {
       _snack(_messageFor(e.code));
     } catch (_) {
@@ -240,7 +279,10 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
 
   Future<void> _gallery() async {
     final path = await ImageSourceSheet.capture(context, ImageSource.gallery);
-    if (path != null && mounted) Navigator.pop(context, path);
+    if (path == null || !mounted) return;
+    // Without a working camera, don't strand the user on a back photo step.
+    if (_error != null && _front == null) return Navigator.pop<ItemPhotos>(context, (front: path, back: null));
+    _use(path);
   }
 
   void _snack(String message) {
@@ -264,12 +306,15 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
       body: LayoutBuilder(
         builder: (context, box) {
           final view = box.biggest;
-          final diameter = math.min(ChipCameraScreen.circleDesign.w, view.width - 64.w);
-          final radius = diameter / 2;
+          final rectangle = _shape == GuideShape.rectangle;
+          final guideWidth = rectangle ? view.width - 40.w : math.min(ChipCameraScreen.circleDesign.w, view.width - 64.w);
+          final guideHeight = rectangle ? guideWidth / ChipCameraScreen.plateRatio : guideWidth;
           final center = Offset(view.width / 2, view.height * ChipCameraScreen.circleCenterY);
+          final guide = Rect.fromCenter(center: center, width: guideWidth, height: guideHeight);
+          final noun = widget.type.label.toLowerCase();
           final c = _controller;
           final ready = c != null && c.value.isInitialized;
-          _circleCenter = center;
+          _guideCenter = center;
           _view = view;
 
           return Stack(
@@ -287,7 +332,7 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
                 ),
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(painter: _CircleMaskPainter(center: center, radius: radius)),
+                  child: CustomPaint(painter: _GuidePainter(guide: guide, shape: _shape)),
                 ),
               ),
               if (_focusRing != null)
@@ -323,7 +368,7 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
                     ),
                     Expanded(
                       child: Text(
-                        'Scan Chip',
+                        _onBack ? 'Back Side' : 'Scan ${widget.type.label}',
                         textAlign: TextAlign.center,
                         style: AppText.h1.copyWith(fontSize: 20.sp),
                       ),
@@ -334,25 +379,40 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
               ),
               if (_error == null)
                 Positioned(
-                  top: center.dy + radius + 22.h,
+                  top: guide.bottom + 18.h,
                   left: 30.w,
                   right: 30.w,
-                  child: Text(
-                    'Fit the chip inside the circle · tap to focus',
-                    textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(fontSize: 14.sp, color: AppColors.white),
+                  child: Column(
+                    children: [
+                      Text(
+                        _onBack
+                            ? 'Now turn it over and fit the back inside'
+                            : 'Fit the $noun inside the ${rectangle ? 'rectangle' : 'circle'} · tap to focus',
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(fontSize: 14.sp, color: AppColors.white),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        'Blurry? Move the phone back and zoom in.',
+                        textAlign: TextAlign.center,
+                        style: AppText.bodyDim.copyWith(fontSize: 12.sp),
+                      ),
+                      SizedBox(height: 12.h),
+                      _ShapeSwitch(shape: _shape, onChanged: (s) => setState(() => _shape = s)),
+                    ],
                   ),
                 ),
               if (ready)
                 Positioned(
-                  left: center.dx + radius - 34.w,
-                  top: center.dy - 82.h,
+                  // On the circle's edge; above a plate, so it never covers it.
+                  left: rectangle ? view.width - 84.w : guide.right - 34.w,
+                  top: rectangle ? guide.top - 176.h : center.dy - 82.h,
                   child: _ZoomControls(
                     zoom: _zoom,
                     canZoomIn: _zoom < _maxZoom,
                     canZoomOut: _zoom > _minZoom,
-                    onIn: () => _setZoom(_zoom + ChipCameraScreen.zoomStep),
-                    onOut: () => _setZoom(_zoom - ChipCameraScreen.zoomStep),
+                    onIn: () => _zoomBy(ChipCameraScreen.zoomStep),
+                    onOut: () => _zoomBy(-ChipCameraScreen.zoomStep),
                   ),
                 ),
               // Gallery, shutter.
@@ -370,9 +430,19 @@ class _ChipCameraScreenState extends State<ChipCameraScreen> with WidgetsBinding
                     ),
                     _Shutter(
                       busy: _busy,
-                      onTap: ready && _error == null ? () => _shoot(view, center, radius) : null,
+                      onTap: ready && _error == null ? () => _shoot(view, guide) : null,
                     ),
-                    SizedBox(width: 52.w),
+                    if (_front == null)
+                      SizedBox(width: 52.w)
+                    else
+                      SizedBox(
+                        width: 52.w,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _busy ? null : () => Navigator.pop<ItemPhotos>(context, (front: _front!, back: null)),
+                          child: Text('Skip', textAlign: TextAlign.center, style: AppText.button.copyWith(fontSize: 15.sp)),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -390,18 +460,16 @@ class ChipCropJob {
     required this.source,
     required this.target,
     required this.view,
-    required this.circleCenter,
-    required this.circleRadius,
+    required this.guide,
   });
 
   final String source;
   final String target;
   final Size view;
-  final Offset circleCenter;
-  final double circleRadius;
+  final Rect guide;
 }
 
-/// Turns the shot upright, cuts out the square under the circle, shrinks it to
+/// Turns the shot upright, cuts out the box under the guide, shrinks it to
 /// the app's upload size and writes a JPEG. Returns the new file's path.
 Future<String> cropChipPhoto(ChipCropJob job) async {
   final decoded = img.decodeImage(await File(job.source).readAsBytes());
@@ -409,8 +477,7 @@ Future<String> cropChipPhoto(ChipCropJob job) async {
   final upright = img.bakeOrientation(decoded);
   final r = ChipCameraScreen.cropRectFor(
     view: job.view,
-    circleCenter: job.circleCenter,
-    circleRadius: job.circleRadius,
+    guide: job.guide,
     photo: Size(upright.width.toDouble(), upright.height.toDouble()),
   );
   var out = img.copyCrop(
@@ -421,7 +488,7 @@ Future<String> cropChipPhoto(ChipCropJob job) async {
     height: r.height.floor(),
   );
   final maxSide = ImageSourceSheet.uploadMaxSide.toInt();
-  if (out.width > maxSide) out = img.copyResize(out, width: maxSide, height: maxSide);
+  if (out.width > maxSide) out = img.copyResize(out, width: maxSide);
   await File(job.target).writeAsBytes(img.encodeJpg(out, quality: ImageSourceSheet.uploadQuality));
   return job.target;
 }
@@ -448,23 +515,25 @@ class _CoverPreview extends StatelessWidget {
   }
 }
 
-/// Darkens everything outside the circle and draws its white ring.
-class _CircleMaskPainter extends CustomPainter {
-  _CircleMaskPainter({required this.center, required this.radius});
+/// Darkens everything outside the guide and draws its white outline.
+class _GuidePainter extends CustomPainter {
+  _GuidePainter({required this.guide, required this.shape});
 
-  final Offset center;
-  final double radius;
+  final Rect guide;
+  final GuideShape shape;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final outline = shape == GuideShape.circle
+        ? (Path()..addOval(guide))
+        : (Path()..addRRect(RRect.fromRectAndRadius(guide, const Radius.circular(14))));
     final hole = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size)
-      ..addOval(Rect.fromCircle(center: center, radius: radius));
+      ..addPath(outline, Offset.zero);
     canvas.drawPath(hole, Paint()..color = AppColors.black.withValues(alpha: 0.6));
-    canvas.drawCircle(
-      center,
-      radius,
+    canvas.drawPath(
+      outline,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
@@ -473,7 +542,50 @@ class _CircleMaskPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CircleMaskPainter old) => old.center != center || old.radius != radius;
+  bool shouldRepaint(_GuidePainter old) => old.guide != guide || old.shape != shape;
+}
+
+/// Circle / rectangle choice under the guide.
+class _ShapeSwitch extends StatelessWidget {
+  const _ShapeSwitch({required this.shape, required this.onChanged});
+
+  final GuideShape shape;
+  final ValueChanged<GuideShape> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(color: const Color(0xFF2A2A2C), borderRadius: BorderRadius.circular(20.r)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (value, label, icon) in const [
+            (GuideShape.circle, 'Circle', Icons.circle_outlined),
+            (GuideShape.rectangle, 'Rectangle', Icons.crop_16_9_rounded),
+          ])
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(value),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: value == shape ? AppColors.redSolid : null,
+                  borderRadius: BorderRadius.circular(18.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 15.sp, color: AppColors.white),
+                    SizedBox(width: 6.w),
+                    Text(label, style: AppText.button.copyWith(fontSize: 12.8.sp)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ZoomControls extends StatelessWidget {

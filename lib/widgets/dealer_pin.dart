@@ -4,13 +4,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 
+import '../models/models.dart';
+
 /// Map pin for a dealership: the client's marker set (Dec 2026), a teardrop in
 /// the brand's colour with the brand code, plus small badges for a boutique
 /// store (bag) and a dealer the user has checked in at (green check).
 ///
-/// Every dealer is Harley-Davidson for now. Other brands get their colour and
-/// code from the client's table (`_dealer_map/markers` notes) when the dealer
-/// list carries a brand.
+/// The server sends each dealer's brand colour and code, so a new brand needs no
+/// app update. A dealer without them is drawn as Harley-Davidson.
 class DealerPinStyle {
   const DealerPinStyle({this.color = harleyOrange, this.code = 'HD', this.codeColor = const Color(0xFF151515)});
 
@@ -21,6 +22,21 @@ class DealerPinStyle {
   final Color codeColor;
 
   static const harley = DealerPinStyle();
+
+  static DealerPinStyle of(Dealer d) {
+    final color = d.brandColor, code = d.brandCode;
+    if (color == null || code == null || code.isEmpty) return harley;
+    return DealerPinStyle(color: Color(color), code: code, codeColor: Color(d.brandTextColor ?? 0xFF151515));
+  }
+
+  /// Longer codes (KAW, MULTI) are set smaller so they stay inside the pin.
+  double get codeSize => switch (code.length) { <= 2 => 19, 3 => 16, 4 => 13, _ => 11 };
+
+  @override
+  bool operator ==(Object other) => other is DealerPinStyle && other.color == color && other.code == code && other.codeColor == codeColor;
+
+  @override
+  int get hashCode => Object.hash(color, code, codeColor);
 
   /// Size on screen, in logical pixels (the artwork is drawn on a 64x80 grid).
   static const Size size = Size(40, 50);
@@ -59,7 +75,7 @@ class DealerPinPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..color = Colors.white,
     );
-    _text(canvas, style.code, const Offset(32, 32), 19, style.codeColor);
+    _text(canvas, style.code, const Offset(32, 32), style.codeSize, style.codeColor);
     if (boutique) _badge(canvas, const Offset(12, 12), const Color(0xFF151515), Icons.shopping_bag);
     if (checkedIn) _badge(canvas, const Offset(52, 12), _checkGreen, Icons.check);
     canvas.restore();
@@ -103,17 +119,22 @@ class DealerPinBitmaps {
 
   static final Map<String, Future<gm.BitmapDescriptor>> _cache = {};
 
-  static Future<gm.BitmapDescriptor> get({required bool boutique, required bool checkedIn, double pixelRatio = 3}) {
-    final key = '$boutique-$checkedIn-$pixelRatio';
-    return _cache[key] ??= _draw(boutique: boutique, checkedIn: checkedIn, pixelRatio: pixelRatio);
+  static Future<gm.BitmapDescriptor> get({
+    DealerPinStyle style = DealerPinStyle.harley,
+    required bool boutique,
+    required bool checkedIn,
+    double pixelRatio = 3,
+  }) {
+    final key = '${style.code}-${style.color.toARGB32()}-$boutique-$checkedIn-$pixelRatio';
+    return _cache[key] ??= _draw(style: style, boutique: boutique, checkedIn: checkedIn, pixelRatio: pixelRatio);
   }
 
-  static Future<gm.BitmapDescriptor> _draw({required bool boutique, required bool checkedIn, required double pixelRatio}) async {
+  static Future<gm.BitmapDescriptor> _draw({required DealerPinStyle style, required bool boutique, required bool checkedIn, required double pixelRatio}) async {
     const size = DealerPinStyle.size;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(pixelRatio);
-    DealerPinPainter(boutique: boutique, checkedIn: checkedIn).paint(canvas, size);
+    DealerPinPainter(style: style, boutique: boutique, checkedIn: checkedIn).paint(canvas, size);
     final image = await recorder.endRecording().toImage((size.width * pixelRatio).ceil(), (size.height * pixelRatio).ceil());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();

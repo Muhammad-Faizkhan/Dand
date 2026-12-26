@@ -9,6 +9,7 @@ import '../core/api/trades_api.dart';
 import '../core/constants/app_assets.dart';
 import '../core/utils/app_data.dart';
 import '../core/utils/format.dart';
+import '../models/item_type.dart';
 import '../models/models.dart';
 
 export 'checkout_controller.dart';
@@ -857,6 +858,14 @@ class SellController extends ChangeNotifier {
   static const conditions = ['Mint', 'Near Mint', 'Good', 'Fair'];
 
   String? _uploadedUrl;
+
+  /// What is being added: sets the camera guide and the folder it lands in.
+  ItemType itemType = ItemType.chip;
+
+  /// The back of the chip, saved as photo 2.
+  String? backPath;
+  String? _uploadedBackUrl;
+
   bool scanning = false;
   bool saving = false;
 
@@ -882,9 +891,23 @@ class SellController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setItemType(ItemType type) {
+    itemType = type;
+    notifyListeners();
+  }
+
+  /// Adds, replaces or (null) removes the photo of the back.
+  void setBack(String? path) {
+    backPath = path;
+    _uploadedBackUrl = null;
+    notifyListeners();
+  }
+
   /// Starts a fresh item from [path]. Without a client the seeded form is kept.
-  Future<void> scanPhoto(String path) async {
+  Future<void> scanPhoto(String path, {String? back}) async {
     photoPath = path;
+    backPath = back;
+    _uploadedBackUrl = null;
     _uploadedUrl = null;
     scan = null;
     scanError = null;
@@ -975,6 +998,8 @@ class SellController extends ChangeNotifier {
       // A failed scan can leave the photo un-uploaded; retry before saving.
       final path = photoPath;
       if (_uploadedUrl == null && path != null) _uploadedUrl = (await c.upload([path])).first;
+      final back = backPath;
+      if (_uploadedBackUrl == null && back != null) _uploadedBackUrl = (await c.upload([back])).first;
       final year = int.tryParse(yearCtrl.text.trim());
       await c.post('/api/items', body: {
         'title': chipTitle,
@@ -985,9 +1010,12 @@ class SellController extends ChangeNotifier {
         'condition': condition,
         'status': listingType == 0 ? 'FOR_TRADE' : 'HAVE',
         'collectionId': ?collectionId,
-        if (_uploadedUrl != null) 'imageUrls': [_uploadedUrl],
+        'itemType': itemType.api,
+        // Front first, then the back.
+        if (_uploadedUrl != null) 'imageUrls': [_uploadedUrl, ?_uploadedBackUrl],
       });
       collectionId = null;
+      itemType = ItemType.chip;
       return (status: SaveStatus.saved, message: null);
     } on ApiException catch (e) {
       return (status: e.upgradeRequired ? SaveStatus.upgradeRequired : SaveStatus.failed, message: e.message);

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../widgets/chip_image.dart';
+import '../../widgets/flip_chip_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
@@ -281,8 +281,8 @@ class _Hero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ChipImage(item, alignment: Alignment.topCenter),
-          const DecoratedBox(
+          FlipChipImage(item, alignment: Alignment.topCenter),
+          const IgnorePointer(child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -291,7 +291,7 @@ class _Hero extends StatelessWidget {
                 stops: [0, 0.45, 1],
               ),
             ),
-          ),
+          )),
           SafeArea(
             bottom: false,
             child: Padding(

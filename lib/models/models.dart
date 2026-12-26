@@ -31,6 +31,7 @@ class ChipItem {
     required this.image,
     required this.price,
     this.imageUrl,
+    this.backImageUrl,
     this.owner = 'HD Collection',
     this.type = ListingType.sale,
     this.rarity = Rarity.ultraRare,
@@ -68,7 +69,8 @@ class ChipItem {
       sellerId: json['sellerId'] as int?,
       name: item['title'] as String? ?? 'Unknown',
       image: 'assets/images/chip_buckeye_big.jpg',
-      imageUrl: images.isNotEmpty ? images[0]['url'] as String? : null,
+      imageUrl: _photo(images, 0),
+      backImageUrl: _photo(images, 1),
       price: (startPriceCents / 100).toDouble(),
       owner: seller['username'] as String? ?? 'Unknown',
       type: _parseType(json['listingType'] as String?),
@@ -100,7 +102,8 @@ class ChipItem {
       // The chip's name is its dealership; older chips keep their typed title until re-saved.
       name: (json['dealer'] as Map<String, dynamic>?)?['name'] as String? ?? json['title'] as String? ?? 'Untitled',
       image: 'assets/images/chip_buckeye_big.jpg',
-      imageUrl: images.isNotEmpty ? (images.first as Map<String, dynamic>)['url'] as String? : null,
+      imageUrl: _photo(images, 0),
+      backImageUrl: _photo(images, 1),
       price: cents / 100,
       owner: ownerName,
       type: listing == null
@@ -115,6 +118,9 @@ class ChipItem {
       seller: Seller(name: ownerName, initials: _initials(ownerName.isEmpty ? '?' : ownerName), rating: 0, trades: 0),
     );
   }
+
+  /// Photo [i] of an item: 0 is the front, 1 the back.
+  static String? _photo(List<dynamic> images, int i) => i < images.length ? (images[i] as Map<String, dynamic>)['url'] as String? : null;
 
   static Rarity _parseRarity(String? r) => switch (r) {
     'COMMON' => Rarity.common,
@@ -140,6 +146,9 @@ class ChipItem {
   final String name;
   final String image;
   final String? imageUrl;
+
+  /// The other side of the chip, when its owner photographed it.
+  final String? backImageUrl;
   final double price;
   final String owner;
   final ListingType type;
@@ -344,6 +353,10 @@ class Dealer {
     this.nextCheckInAt,
     this.closed = false,
     this.boutique = false,
+    this.website,
+    this.brandCode,
+    this.brandColor,
+    this.brandTextColor,
   });
 
   factory Dealer.fromJson(Map<String, dynamic> json) {
@@ -361,7 +374,18 @@ class Dealer {
       nextCheckInAt: DateTime.tryParse(json['nextCheckInAt'] as String? ?? '')?.toLocal(),
       closed: json['closedAt'] != null,
       boutique: json['boutique'] == true,
+      website: json['website'] as String?,
+      brandCode: json['brandCode'] as String?,
+      brandColor: _hex(json['brandColor']),
+      brandTextColor: _hex(json['brandTextColor']),
     );
+  }
+
+  /// "#8BD341" -> 0xFF8BD341; null when missing or odd, so the pin falls back to Harley.
+  static int? _hex(Object? v) {
+    if (v is! String || v.length != 7 || !v.startsWith('#')) return null;
+    final rgb = int.tryParse(v.substring(1), radix: 16);
+    return rgb == null ? null : 0xFF000000 | rgb;
   }
 
   final String name;
@@ -382,6 +406,12 @@ class Dealer {
 
   /// A retail store, boutique or outpost rather than a full dealership (bag on the map pin).
   final bool boutique;
+  final String? website;
+
+  /// Pin letters and colours of the dealer's motorcycle brand, sent by the server.
+  final String? brandCode;
+  final int? brandColor;
+  final int? brandTextColor;
 
   String get displayName => closed ? '$name (Closed)' : name;
 

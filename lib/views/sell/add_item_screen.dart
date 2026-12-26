@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/layout.dart';
+import '../../models/item_type.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/image_source_sheet.dart';
 import '../../widgets/scan_frame.dart';
@@ -19,14 +20,19 @@ class AddItemScreen extends StatelessWidget {
     // Re-entered from the snackbar's gallery action, which outlives this screen.
     if (!context.mounted) return;
     final sell = context.read<SellController>();
-    // Client requirement: chips are shot through the circular camera so the
-    // chip fills the photo. Upload stays the plain gallery picker.
-    final path = source == ImageSource.camera
-        ? await Navigator.push(context, ChipCameraScreen.route())
-        : await ImageSourceSheet.capture(context, source);
-    if (path == null || !context.mounted) return;
+    // Client requirement: items are shot through a circle or rectangle guide so
+    // they fill the photo, front then back. Upload stays the plain gallery picker;
+    // the back can be added on the next screen.
+    final ItemPhotos? photos;
+    if (source == ImageSource.camera) {
+      photos = await Navigator.push(context, ChipCameraScreen.route(type: sell.itemType));
+    } else {
+      final path = await ImageSourceSheet.capture(context, source);
+      photos = path == null ? null : (front: path, back: null);
+    }
+    if (photos == null || !context.mounted) return;
     // The form opens straight away and shows "Reading your chip…" until the scan lands.
-    sell.scanPhoto(path);
+    sell.scanPhoto(photos.front, back: photos.back);
     Navigator.pushNamed(context, AppRoutes.itemForm);
   }
 
@@ -60,7 +66,9 @@ class AddItemScreen extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 38.h),
+          SizedBox(height: 18.h),
+          _TypePicker(selected: sell.itemType, onChanged: sell.setItemType),
+          SizedBox(height: 18.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 30.w),
             child: ScanFrame(height: 296.h, photoPath: sell.photoPath, onTap: () => _capture(context, ImageSource.camera)),
@@ -113,6 +121,43 @@ class AddItemScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What the user is about to photograph; scrolls sideways.
+class _TypePicker extends StatelessWidget {
+  const _TypePicker({required this.selected, required this.onChanged});
+
+  final ItemType selected;
+  final ValueChanged<ItemType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: 30.w),
+      child: Row(
+        children: [
+          for (final type in ItemType.values)
+            Padding(
+              padding: EdgeInsets.only(right: 8.w),
+              child: GestureDetector(
+                onTap: () => onChanged(type),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
+                  decoration: BoxDecoration(
+                    gradient: type == selected ? AppColors.redGradient : null,
+                    color: type == selected ? null : AppColors.surface,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: type == selected ? Colors.transparent : AppColors.border),
+                  ),
+                  child: Text(type.label, style: AppText.button.copyWith(fontSize: 12.8.sp)),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

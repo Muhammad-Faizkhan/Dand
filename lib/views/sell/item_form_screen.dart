@@ -21,6 +21,7 @@ import '../../widgets/upgrade_prompt.dart';
 import '../../core/api/api_client.dart';
 import '../../models/models.dart';
 import '../../widgets/busy_tap.dart';
+import 'chip_camera_screen.dart';
 
 /// Step 2 of the add-item flow: confirm what the scan detected and list it.
 class ItemFormScreen extends StatelessWidget {
@@ -66,6 +67,10 @@ class ItemFormScreen extends StatelessWidget {
                                 ? Image.asset(AppAssets.chipYankeeBristol, fit: BoxFit.cover)
                                 : Image.file(File(sell.photoPath!), fit: BoxFit.cover),
                           ),
+                          if (sell.client != null && (sell.itemType.hasBack || sell.backPath != null)) ...[
+                            SizedBox(width: 8.w),
+                            _BackPhoto(sell: sell),
+                          ],
                           SizedBox(width: 16.w),
                           Expanded(child: _ScanSummary(sell: sell)),
                         ],
@@ -221,6 +226,46 @@ class ItemFormScreen extends StatelessWidget {
             ),
           );
     }
+  }
+}
+
+/// The back of the chip next to the front: tap to take or retake it.
+class _BackPhoto extends StatelessWidget {
+  const _BackPhoto({required this.sell});
+
+  final SellController sell;
+
+  Future<void> _take(BuildContext context) async {
+    final photo = await Navigator.push(context, ChipCameraScreen.route(type: sell.itemType, backOnly: true));
+    if (photo != null) sell.setBack(photo.front);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = sell.backPath;
+    return GestureDetector(
+      onTap: sell.saving ? null : () => _take(context),
+      child: Container(
+        width: 66.w,
+        height: 66.w,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8.r),
+          border: path == null ? Border.all(color: AppColors.borderStrong) : null,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: path != null
+            ? Image.file(File(path), fit: BoxFit.cover, width: 66.w, height: 66.w)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_a_photo_outlined, size: 18.sp, color: AppColors.textSecondary),
+                  SizedBox(height: 4.h),
+                  Text('Add back', style: AppText.bodySmDim),
+                ],
+              ),
+      ),
+    );
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,6 +15,8 @@ import '../../core/utils/layout.dart';
 import '../../core/utils/maps_availability.dart';
 import '../../models/models.dart';
 import '../../widgets/dealer_pin.dart';
+import '../../widgets/dealer_sheet.dart';
+import '../../widgets/ride_planner_sheet.dart';
 
 /// Live dark-tiled map with the dealer pins from the design.
 class MapScreen extends StatelessWidget {
@@ -29,7 +33,7 @@ class MapScreen extends StatelessWidget {
     final focus = live ? ctrl!.focus : null;
     // A dealer picked in search may be far from the nearby list: add its pin.
     final dealers = live
-        ? [...ctrl!.dealers, if (focus != null && !ctrl.dealers.any((d) => d.id == focus.id)) focus]
+        ? [...(ctrl!.ride?.dealers ?? ctrl.dealers), if (focus != null && !(ctrl.ride?.dealers ?? ctrl.dealers).any((d) => d.id == focus.id)) focus]
         : AppData.dealers;
     final center = focus != null ? LatLng(focus.lat, focus.lng) : (live ? ctrl!.center : const LatLng(40.6939, -74.2807));
     // An iOS build without a Maps key would crash on the Google map, so it gets OSM too.
@@ -38,7 +42,7 @@ class MapScreen extends StatelessWidget {
       children: [
         if (google)
           Positioned.fill(
-            child: _GoogleDealerMap(dealers: dealers, center: center, located: ctrl!.located, focus: focus),
+            child: _GoogleDealerMap(dealers: dealers, center: center, located: ctrl!.located, focus: focus, ride: ctrl.ride),
           ),
         // Demo mode (no API) keeps the OpenStreetMap view, which the screenshot tests use.
         if (!google)
@@ -134,7 +138,10 @@ class MapScreen extends StatelessWidget {
             bottom: false,
             child: Padding(
               padding: EdgeInsets.only(top: AppLayout.top(96)),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              Row(
                 children: [
                   if (showBack) ...[
                     GestureDetector(
@@ -178,12 +185,62 @@ class MapScreen extends StatelessWidget {
                     ),
                 ],
               ),
+                  if (live) _RouteBar(ctrl: ctrl!),
+                ],
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// "Plan a ride", and the route so far with a way to open it in Google Maps.
+class _RouteBar extends StatelessWidget {
+  const _RouteBar({required this.ctrl});
+
+  final DealersController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final ride = ctrl.ride, uri = ctrl.routeUri, stops = ctrl.stops.length;
+    return Padding(
+      padding: EdgeInsets.only(top: 10.h),
+      child: Wrap(
+        spacing: 8.w,
+        runSpacing: 8.h,
+        children: [
+          if (ride != null)
+            _pill(null, '${ride.dealers.length} dealer${ride.dealers.length == 1 ? '' : 's'} within ${ride.miles} miles of the way', null),
+          if (stops > 0 && uri != null)
+            _pill(Icons.navigation_outlined, 'Open route ($stops stop${stops == 1 ? '' : 's'})', () => openExternal(context, uri), primary: true),
+          if (stops > 0 || ride != null)
+            _pill(Icons.close, 'Clear', ctrl.clearRoute)
+          else
+            _pill(Icons.route_outlined, 'Plan a ride', () => RidePlannerSheet.show(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(IconData? icon, String label, VoidCallback? onTap, {bool primary = false}) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: primary ? AppColors.redSolid : AppColors.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 15.sp, color: AppColors.white), SizedBox(width: 6.w)],
+          Text(label, style: AppText.button.copyWith(fontSize: 12.4.sp)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _CheckedInTag extends StatelessWidget {
@@ -224,7 +281,9 @@ class _DealerPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, AppRoutes.mapDealers),
+      onTap: () => context.read<DealersController?>()?.client != null
+          ? DealerSheet.show(context, dealer)
+          : Navigator.pushNamed(context, AppRoutes.mapDealers),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -241,7 +300,7 @@ class _DealerPin extends StatelessWidget {
           SizedBox(height: 2.h),
           CustomPaint(
             size: DealerPinStyle.size,
-            painter: DealerPinPainter(boutique: dealer.boutique, checkedIn: dealer.checkedIn),
+            painter: DealerPinPainter(style: DealerPinStyle.of(dealer), boutique: dealer.boutique, checkedIn: dealer.checkedIn),
           ),
         ],
       ),
@@ -249,10 +308,10 @@ class _DealerPin extends StatelessWidget {
   }
 }
 
-/// Google's map for signed-in use: dark style, one pin per dealer. Closed dealers are faded
-/// and the ones this user has checked in at are blue. Tapping a pin's label opens the list.
+/// Google's map for signed-in use: dark style, one pin per dealer in its brand's colour.
+/// Tapping a pin opens the dealer (directions, add to route, call).
 class _GoogleDealerMap extends StatefulWidget {
-  const _GoogleDealerMap({required this.dealers, required this.center, required this.located, this.focus});
+  const _GoogleDealerMap({required this.dealers, required this.center, required this.located, this.focus, this.ride});
 
   final List<Dealer> dealers;
   final LatLng center;
@@ -261,6 +320,9 @@ class _GoogleDealerMap extends StatefulWidget {
   /// A dealer picked in search: the map flies there and opens its pin.
   final Dealer? focus;
 
+  /// The planned ride, drawn as a dashed line the map zooms to.
+  final Ride? ride;
+
   @override
   State<_GoogleDealerMap> createState() => _GoogleDealerMapState();
 }
@@ -268,8 +330,11 @@ class _GoogleDealerMap extends StatefulWidget {
 class _GoogleDealerMapState extends State<_GoogleDealerMap> {
   gm.GoogleMapController? _map;
 
-  /// Pin images by look: "boutique-checkedIn". Empty until drawn; the default pin shows meanwhile.
-  final Map<String, gm.BitmapDescriptor> _pins = {};
+  /// Pin images by brand and badges. Empty until drawn; the default pin shows meanwhile.
+  final Map<(DealerPinStyle, bool, bool), gm.BitmapDescriptor> _pins = {};
+  final Set<(DealerPinStyle, bool, bool)> _drawing = {};
+
+  static (DealerPinStyle, bool, bool) _lookOf(Dealer d) => (DealerPinStyle.of(d), d.boutique, d.checkedIn);
 
   @override
   void initState() {
@@ -277,18 +342,20 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
     _loadPins();
   }
 
+  /// Draws the looks on this map that aren't drawn yet.
   Future<void> _loadPins() async {
-    for (final boutique in [false, true]) {
-      for (final checkedIn in [false, true]) {
-        final pin = await DealerPinBitmaps.get(boutique: boutique, checkedIn: checkedIn);
-        if (!mounted) return;
-        setState(() => _pins['$boutique-$checkedIn'] = pin);
-      }
-    }
+    final missing = widget.dealers.map(_lookOf).toSet().difference(_drawing);
+    if (missing.isEmpty) return;
+    _drawing.addAll(missing);
+    final drawn = await Future.wait([
+      for (final (style, boutique, checkedIn) in missing) DealerPinBitmaps.get(style: style, boutique: boutique, checkedIn: checkedIn),
+    ]);
+    if (!mounted) return;
+    setState(() => _pins.addAll(Map.fromIterables(missing, drawn)));
   }
 
   gm.BitmapDescriptor _pinFor(Dealer d) =>
-      _pins['${d.boutique}-${d.checkedIn}'] ??
+      _pins[_lookOf(d)] ??
       gm.BitmapDescriptor.defaultMarkerWithHue(d.checkedIn ? gm.BitmapDescriptor.hueAzure : gm.BitmapDescriptor.hueOrange);
 
   gm.LatLng get _center => gm.LatLng(widget.center.latitude, widget.center.longitude);
@@ -296,6 +363,12 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
   @override
   void didUpdateWidget(_GoogleDealerMap old) {
     super.didUpdateWidget(old);
+    _loadPins();
+    final ride = widget.ride;
+    if (ride != null && ride != old.ride) {
+      _showRide(ride);
+      return;
+    }
     // Centre on the phone once, when its location first comes in; the 2-minute check-in refreshes
     // after that would otherwise pull the map back while the user is looking elsewhere.
     final focus = widget.focus;
@@ -304,6 +377,19 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
     } else if (focus == null && !old.located && widget.located) {
       _map?.animateCamera(gm.CameraUpdate.newLatLngZoom(_center, 9.5));
     }
+  }
+
+  void _showRide(Ride r) {
+    final a = r.start, b = r.end;
+    _map?.animateCamera(
+      gm.CameraUpdate.newLatLngBounds(
+        gm.LatLngBounds(
+          southwest: gm.LatLng(math.min(a.latitude, b.latitude), math.min(a.longitude, b.longitude)),
+          northeast: gm.LatLng(math.max(a.latitude, b.latitude), math.max(a.longitude, b.longitude)),
+        ),
+        60,
+      ),
+    );
   }
 
   gm.MarkerId _idOf(Dealer d) => gm.MarkerId('${d.id ?? d.name}');
@@ -333,7 +419,21 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
       zoomControlsEnabled: false,
       onMapCreated: (controller) {
         _map = controller;
-        if (widget.focus != null) _flyTo(widget.focus!);
+        if (widget.focus != null) {
+          _flyTo(widget.focus!);
+        } else if (widget.ride != null) {
+          _showRide(widget.ride!);
+        }
+      },
+      polylines: {
+        if (widget.ride case final ride?)
+          gm.Polyline(
+            polylineId: const gm.PolylineId('ride'),
+            points: [gm.LatLng(ride.start.latitude, ride.start.longitude), gm.LatLng(ride.end.latitude, ride.end.longitude)],
+            color: DealerPinStyle.harleyOrange,
+            width: 4,
+            patterns: [gm.PatternItem.dash(18), gm.PatternItem.gap(12)],
+          ),
       },
       markers: {
         for (final d in widget.dealers)
@@ -341,10 +441,11 @@ class _GoogleDealerMapState extends State<_GoogleDealerMap> {
             markerId: _idOf(d),
             position: gm.LatLng(d.lat, d.lng),
             icon: _pinFor(d),
+            onTap: () => DealerSheet.show(context, d),
             infoWindow: gm.InfoWindow(
               title: d.boutique ? '${d.displayName} · Boutique' : d.displayName,
               snippet: [d.address, d.distance].where((s) => s.isNotEmpty).join(' · '),
-              onTap: () => Navigator.pushNamed(context, AppRoutes.mapDealers),
+              onTap: () => DealerSheet.show(context, d),
             ),
           ),
       },

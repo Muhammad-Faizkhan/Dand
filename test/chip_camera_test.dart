@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:dandcollection/controllers/app_controller.dart';
@@ -76,6 +77,17 @@ class _FakeCamera extends CameraPlatform {
   @override
   Future<void> setZoomLevel(int id, double zoom) async => zooms.add(zoom);
 
+  final focusPoints = <Point<double>?>[];
+
+  @override
+  Future<void> setFocusMode(int id, FocusMode mode) async {}
+
+  @override
+  Future<void> setFocusPoint(int id, Point<double>? point) async => focusPoints.add(point);
+
+  @override
+  Future<void> setExposurePoint(int id, Point<double>? point) async {}
+
   @override
   Future<XFile> takePicture(int id) async {
     shots++;
@@ -132,13 +144,26 @@ Widget _app() => MultiProvider(
       ),
     );
 
-Future<void> _openCamera(WidgetTester tester) async {
+/// Presses the shutter and waits. Cropping runs in a background isolate, which needs the real clock.
+Future<void> _shoot(WidgetTester tester, {required bool Function() until}) => tester.runAsync(() async {
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+      for (var i = 0; i < 100 && !until(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+
+Future<void> _openCamera(WidgetTester tester, {String? type}) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3.0;
   tester.view.padding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_app());
   await tester.pumpAndSettle();
+  if (type != null) {
+    await tester.tap(find.text(type));
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.text('Take Photo'));
   await tester.pumpAndSettle();
 }
@@ -182,8 +207,7 @@ void main() {
       // 3:4 photo on a 390x844 screen is scaled by 844/1600 and cut at the sides.
       final r = ChipCameraScreen.cropRectFor(
         view: const Size(390, 844),
-        circleCenter: const Offset(195, 371.36),
-        circleRadius: 150,
+        guide: Rect.fromCircle(center: const Offset(195, 371.36), radius: 150),
         photo: const Size(1200, 1600),
       );
       expect(r.width, r.height);
@@ -195,8 +219,7 @@ void main() {
     test('never reaches outside the photo', () {
       final r = ChipCameraScreen.cropRectFor(
         view: const Size(390, 844),
-        circleCenter: const Offset(20, 20),
-        circleRadius: 300,
+        guide: Rect.fromCircle(center: const Offset(20, 20), radius: 300),
         photo: const Size(600, 800),
       );
       expect(r.left, greaterThanOrEqualTo(0));
@@ -206,6 +229,19 @@ void main() {
     });
   });
 
+  test('a plate is cut out as a 2:1 rectangle, even when it has to shrink to fit', () {
+    for (final photo in const [Size(1200, 1600), Size(300, 1600)]) {
+      final r = ChipCameraScreen.cropRectFor(
+        view: const Size(390, 844),
+        guide: Rect.fromCenter(center: const Offset(195, 371), width: 350, height: 175),
+        photo: photo,
+      );
+      expect(r.width / r.height, closeTo(2, 0.01));
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(photo.width + 0.01));
+    }
+  });
+
   testWidgets('Take Photo opens the circular camera with zoom', (tester) async {
     final camera = _FakeCamera(photoPath: photo);
     CameraPlatform.instance = camera;
@@ -213,18 +249,51 @@ void main() {
     await _openCamera(tester);
 
     expect(find.byType(ChipCameraScreen), findsOneWidget);
-    expect(find.text('Fit the chip inside the circle · tap to focus'), findsOneWidget);
-    expect(find.text('1.0×'), findsOneWidget);
+    expect(find.text('Fit the poker chip inside the circle · tap to focus'), findsOneWidget);
+    // Opens at 2x so the phone is far enough away for auto-focus (client: chips were blurry).
+    expect(find.text('2.0×'), findsOneWidget);
+    expect(camera.zooms, [2.0]);
+    expect(camera.focusPoints, isNotEmpty, reason: 'focus is aimed at the chip as soon as the camera opens');
+    camera.focusPoints.clear();
 
     await tester.tap(find.byTooltip('Zoom in'));
     await tester.pumpAndSettle();
-    expect(find.text('1.5×'), findsOneWidget);
-    expect(camera.zooms, [1.5]);
+    expect(find.text('2.5×'), findsOneWidget);
+    expect(camera.focusPoints, isNotEmpty, reason: 'zooming focuses again');
 
-    await tester.tap(find.byTooltip('Zoom out'));
-    await tester.tap(find.byTooltip('Zoom out')); // already at 1x: no-op
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byTooltip('Zoom out')); // the last tap is at 1x: no-op
+      await tester.pumpAndSettle();
+    }
+    expect(camera.zooms, [2.0, 2.5, 2.0, 1.5, 1.0]);
+  });
+
+  testWidgets('a plate gets the rectangle, and the shape can be switched', (tester) async {
+    CameraPlatform.instance = _FakeCamera(photoPath: photo);
+
+    await _openCamera(tester, type: 'License Plate');
+    expect(find.text('Fit the license plate inside the rectangle · tap to focus'), findsOneWidget);
+
+    await tester.tap(find.text('Circle'));
     await tester.pumpAndSettle();
-    expect(camera.zooms, [1.5, 1.0]);
+    expect(find.text('Fit the license plate inside the circle · tap to focus'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('after the front the camera asks for the back and keeps both', (tester) async {
+    final camera = _FakeCamera(photoPath: photo);
+    CameraPlatform.instance = camera;
+
+    await _openCamera(tester);
+    await _shoot(tester, until: () => find.text('Back Side').evaluate().isNotEmpty);
+    expect(find.text('Now turn it over and fit the back inside'), findsOneWidget);
+    await _shoot(tester, until: () => find.byType(ChipCameraScreen).evaluate().isEmpty);
+    await tester.pumpAndSettle();
+
+    expect(camera.shots, 2);
+    final sell = tester.element(find.byType(Scaffold).last).read<SellController>();
+    expect(sell.photoPath, isNotNull);
+    expect(sell.backPath, isNotNull);
   });
 
   testWidgets('the shutter saves the square under the circle and opens the form', (tester) async {
@@ -232,14 +301,8 @@ void main() {
     CameraPlatform.instance = camera;
 
     await _openCamera(tester);
-    // Cropping runs in a background isolate, which needs the real clock.
-    await tester.runAsync(() async {
-      await tester.tap(find.bySemanticsLabel('Take photo'));
-      for (var i = 0; i < 100 && find.byType(ChipCameraScreen).evaluate().isNotEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        await tester.pump();
-      }
-    });
+    await _shoot(tester, until: () => find.text('Skip').evaluate().isNotEmpty);
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
     expect(camera.shots, 1);

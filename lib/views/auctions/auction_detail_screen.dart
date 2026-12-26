@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../widgets/chip_image.dart';
+import '../../widgets/flip_chip_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controller.dart';
@@ -58,8 +58,8 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ChipImage(item),
-                        const DecoratedBox(
+                        FlipChipImage(item),
+                        const IgnorePointer(child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
@@ -68,7 +68,7 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
                               stops: [0, 0.4, 1],
                             ),
                           ),
-                        ),
+                        )),
                         SafeArea(
                           bottom: false,
                           child: Padding(

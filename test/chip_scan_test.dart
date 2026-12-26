@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dandcollection/controllers/app_controller.dart';
 import 'package:dandcollection/core/api/api_client.dart';
 import 'package:dandcollection/core/api/token_store.dart';
+import 'package:dandcollection/models/item_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -56,6 +57,32 @@ SellController _sell(
 }
 
 void main() {
+  test('the back is saved after the front, with the item type', () async {
+    final seen = <http.BaseRequest>[];
+    var n = 0;
+    final client = ApiClient(
+      tokens: MemoryTokenStore(),
+      baseUrl: 'https://api.test',
+      httpClient: MockClient((req) async {
+        seen.add(req);
+        if (req.url.path == '/api/uploads') return _json({'urls': ['https://api.test/${n++}.jpg']}, 201);
+        if (req.url.path == '/api/items/scan') return _json({'imageUrl': _url, 'suggestion': _suggestion});
+        if (req.url.path == '/api/dealers') return _json([_bristol]);
+        return _json({'id': 7}, 201);
+      }),
+    );
+    final sell = SellController(client: client)..setItemType(ItemType.keyRing);
+
+    await sell.scanPhoto(_photo().path, back: _photo().path);
+    expect((await sell.save()).status, SaveStatus.saved);
+
+    final create = seen.whereType<http.Request>().singleWhere((r) => r.url.path == '/api/items');
+    final body = jsonDecode(create.body) as Map<String, dynamic>;
+    expect(body['imageUrls'], ['https://api.test/0.jpg', 'https://api.test/1.jpg']);
+    expect(body['itemType'], 'key-ring');
+    expect(sell.itemType, ItemType.chip, reason: 'the next item starts as a chip again');
+  });
+
   test('the scan fills the form, and nothing is saved until the user confirms', () async {
     final seen = <http.BaseRequest>[];
     final sell = _sell((req) async => _json({'id': 7}, 201), seen);
