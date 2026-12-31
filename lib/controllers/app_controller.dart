@@ -675,12 +675,13 @@ class ChatController extends ChangeNotifier {
     loadConversations();
   }
 
-  /// Sends [text]; a thread with no conversation yet is started with this first message.
+  /// Sends [text], with the photo at [photoPath] when there is one. A thread with no conversation
+  /// yet is started with this first message, which can only be text.
   /// Returns the thread to keep showing (it gains a conversationId on first send).
-  Future<ChatThread?> sendTo(ChatThread thread, String text) async {
+  Future<ChatThread?> sendTo(ChatThread thread, String text, {String? photoPath}) async {
     final c = client;
     final body = text.trim();
-    if (c == null || body.isEmpty) return null;
+    if (c == null || (body.isEmpty && photoPath == null)) return null;
     try {
       var id = thread.conversationId;
       if (id == null) {
@@ -690,7 +691,8 @@ class ChatController extends ChangeNotifier {
         id = res['conversationId'] as int;
         _apiMessages[id] = [res['message'] as Map<String, dynamic>];
       } else {
-        final msg = await MessagesApi(c).sendMessage(id, body);
+        final url = photoPath == null ? null : (await c.upload([photoPath])).first;
+        final msg = await MessagesApi(c).sendMessage(id, body, attachmentUrl: url);
         _apiMessages.putIfAbsent(id, () => []).add(msg);
       }
       notifyListeners();
@@ -698,7 +700,7 @@ class ChatController extends ChangeNotifier {
       return ChatThread(
         name: thread.name,
         initials: thread.initials,
-        preview: body,
+        preview: body.isEmpty ? 'Photo' : body,
         time: 'now',
         conversationId: id,
         userId: thread.userId,

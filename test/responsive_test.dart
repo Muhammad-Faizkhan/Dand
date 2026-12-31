@@ -11,6 +11,7 @@ import 'package:dandcollection/core/routes/route_generator.dart';
 import 'package:dandcollection/core/theme/app_theme.dart';
 import 'package:dandcollection/core/utils/responsive.dart';
 import 'package:dandcollection/main.dart';
+import 'package:dandcollection/widgets/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,6 +284,43 @@ void main() {
           if (error != null) broken.add('$route: $error');
         }
         expect(broken, isEmpty, reason: broken.join('\n'));
+      });
+    }
+  });
+
+  // Android's three-button bar is 48 tall and the gesture bar about 24. Both draw over the app.
+  group('nothing to tap ends up behind the Android navigation bar', () {
+    for (final (size, inset) in const [(Size(360, 800), 48.0), (Size(412, 915), 48.0), (Size(412, 915), 24.0)]) {
+      testWidgets('on ${size.width.toInt()}x${size.height.toInt()} with a ${inset.toInt()} bar', (tester) async {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3.0;
+        tester.view.padding = FakeViewPadding(top: 40 * 3, bottom: inset * 3);
+        tester.view.viewPadding = FakeViewPadding(top: 40 * 3, bottom: inset * 3);
+        addTearDown(tester.view.reset);
+
+        final hidden = <String>[];
+        for (final route in routes) {
+          await tester.pumpWidget(_app(route));
+          await tester.pump(const Duration(milliseconds: 50));
+          // The last button of a long page has to be reachable once scrolled all the way down.
+          for (final scrollable in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+            final position = scrollable.position;
+            if (position.axis == Axis.vertical && position.hasContentDimensions) position.jumpTo(position.maxScrollExtent);
+          }
+          await tester.pump(const Duration(milliseconds: 50));
+          tester.takeException();
+          final tappable = find.byWidgetPredicate((w) => w is GestureDetector && w.onTap != null).hitTestable();
+          for (final element in tappable.evaluate()) {
+            // The tab bar covers that area on purpose; its icons sit above it.
+            if (element.findAncestorWidgetOfExactType<AppBottomNav>() != null) continue;
+            final box = element.renderObject! as RenderBox;
+            final rect = box.localToGlobal(Offset.zero) & box.size;
+            if (rect.height <= 140 && rect.bottom > size.height - inset + 0.5) {
+              hidden.add('$route: ${(rect.bottom - (size.height - inset)).round()} behind the bar');
+            }
+          }
+        }
+        expect(hidden, isEmpty, reason: hidden.toSet().join('\n'));
       });
     }
   });

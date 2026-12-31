@@ -26,10 +26,10 @@ class MessagesApi {
     return data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> sendMessage(int conversationId, String body) async {
+  Future<Map<String, dynamic>> sendMessage(int conversationId, String body, {String? attachmentUrl}) async {
     final data = await client.post(
       '/api/messages/conversations/$conversationId/messages',
-      body: {'body': body},
+      body: {if (body.isNotEmpty) 'body': body, 'attachmentUrl': ?attachmentUrl},
     );
     return data as Map<String, dynamic>;
   }

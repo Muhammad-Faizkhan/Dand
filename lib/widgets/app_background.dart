@@ -4,6 +4,15 @@ import '../core/constants/app_colors.dart';
 import '../core/utils/responsive.dart';
 import 'responsive_layout.dart';
 
+/// Space to leave at the bottom for Android's three-button navigation bar, which draws over the app.
+///
+/// The design frames already leave room for the 34 px home indicator, so an iPhone or Android's thin
+/// gesture bar gets 0 and keeps the design spacing. It is 0 as well while the keyboard is open.
+double navigationBarInset(BuildContext context) {
+  final bottom = MediaQuery.paddingOf(context).bottom;
+  return bottom > 34 ? bottom : 0;
+}
+
 /// The dark, red-grunge texture that sits behind every screen in the design.
 class AppBackground extends StatelessWidget {
   const AppBackground({super.key, required this.child, this.overlay});
@@ -49,7 +58,7 @@ class AppScaffold extends StatelessWidget {
     this.extendBody = true,
     this.resizeToAvoidBottomInset = true,
     this.safeAreaTop = true,
-    this.safeAreaBottom = false,
+    this.safeAreaBottom,
     this.contentWidth = ContentWidth.readable,
   });
 
@@ -61,7 +70,10 @@ class AppScaffold extends StatelessWidget {
   final bool extendBody;
   final bool resizeToAvoidBottomInset;
   final bool safeAreaTop;
-  final bool safeAreaBottom;
+
+  /// Null keeps the body above Android's navigation bar when there is no [bottomNavigationBar].
+  /// Screens that place their own bottom controls pass false.
+  final bool? safeAreaBottom;
 
   /// How far the body may spread on a viewport wider than a phone. Screens
   /// that answer width with more columns pass [ContentWidth.wide]; full-bleed
@@ -82,7 +94,7 @@ class AppScaffold extends StatelessWidget {
         bottomNavigationBar: bottomNavigationBar,
         body: SafeArea(
           top: safeAreaTop,
-          bottom: safeAreaBottom,
+          bottom: safeAreaBottom ?? (bottomNavigationBar == null && navigationBarInset(context) > 0),
           child: ResponsiveCanvas(width: contentWidth, child: body),
         ),
       ),

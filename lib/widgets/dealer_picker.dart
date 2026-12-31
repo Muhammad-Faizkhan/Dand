@@ -8,6 +8,7 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_text_styles.dart';
 import '../core/utils/responsive.dart';
 import '../models/models.dart';
+import 'app_background.dart';
 
 /// What the user chose in the dealer sheet: a dealer from the list, or "not
 /// listed" with the name they typed ([dealer] null).
@@ -167,7 +168,7 @@ class _DealerPickerSheetState extends State<DealerPickerSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         height: MediaQuery.sizeOf(context).height * 0.8,
-        padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 12.h),
+        padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 12.h + navigationBarInset(context)),
         decoration: BoxDecoration(
           color: AppColors.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),

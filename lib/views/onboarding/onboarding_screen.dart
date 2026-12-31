@@ -57,6 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final ctaBottom = math.max(53.h, MediaQuery.viewPaddingOf(context).bottom + 19.h);
 
     return AppScaffold(
+      safeAreaBottom: false,
       body: Stack(
         children: [
           Positioned.fill(

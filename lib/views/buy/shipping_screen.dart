@@ -280,7 +280,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
-        padding: EdgeInsets.fromLTRB(22.w, 18.h, 22.w, 30.h),
+        padding: EdgeInsets.fromLTRB(22.w, 18.h, 22.w, 30.h + navigationBarInset(context)),
         decoration: BoxDecoration(
           color: AppColors.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),

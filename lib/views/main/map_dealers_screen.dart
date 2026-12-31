@@ -103,6 +103,7 @@ class _MapDealersScreenState extends State<MapDealersScreen> {
     return AppScaffold(
       contentWidth: ContentWidth.full,
       safeAreaTop: false,
+      safeAreaBottom: false,
       body: Stack(
         children: [
           const Positioned.fill(child: MapScreen(showBack: true, showSearch: false)),
@@ -112,7 +113,7 @@ class _MapDealersScreenState extends State<MapDealersScreen> {
               constraints: BoxConstraints(maxWidth: AppResponsive.overlayMaxWidth(context)),
               child: Container(
                 height: 470.h,
-                padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 16.h),
+                padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 16.h + navigationBarInset(context)),
                 decoration: BoxDecoration(
                   color: AppColors.black,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),

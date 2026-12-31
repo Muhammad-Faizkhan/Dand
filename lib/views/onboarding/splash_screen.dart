@@ -19,6 +19,7 @@ class SplashScreen extends StatelessWidget {
 
     return AppScaffold(
       safeAreaTop: false,
+      safeAreaBottom: false,
       body: Stack(
         children: [
           Positioned(
