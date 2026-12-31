@@ -12,6 +12,7 @@ import '../../widgets/app_text_field.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../core/utils/responsive.dart';
+import '../../widgets/back_arrow.dart';
 
 class AddToTradeScreen extends StatelessWidget {
   const AddToTradeScreen({super.key, this.empty = false});
@@ -41,14 +42,7 @@ class AddToTradeScreen extends StatelessWidget {
                             SizedBox(height: AppLayout.top(61)),
                             Row(
                               children: [
-                                GestureDetector(
-                                  onTap: () => Navigator.pop(context),
-                                  child: Icon(
-                                    Icons.arrow_back,
-                                    size: 20.8.sp,
-                                    color: AppColors.white,
-                                  ),
-                                ),
+                                const BackArrow(),
                                 SizedBox(width: 16.w),
                                 Text('Add to trade', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                               ],

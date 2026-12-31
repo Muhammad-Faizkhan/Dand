@@ -13,6 +13,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/auth_widgets.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/busy_tap.dart';
+import '../../widgets/back_arrow.dart';
 
 /// Shared by "Enter the code" (sign-up) and "Enter OTP" (password reset), so
 /// both flows get the same input and the same resend countdown.
@@ -89,10 +90,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(height: AppLayout.top(75)),
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                ),
+                const BackArrow(),
                 SizedBox(height: 22.h),
                 StepProgress(step: widget.isReset ? 1 : 2),
                 SizedBox(height: 26.h),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/layout.dart';
@@ -11,6 +10,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/auth_widgets.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/back_arrow.dart';
 
 class ForgotPasswordScreen extends StatelessWidget {
   const ForgotPasswordScreen({super.key});
@@ -25,10 +25,7 @@ class ForgotPasswordScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: AppLayout.top(75)),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            const BackArrow(),
             SizedBox(height: 30.h),
             AuthIconBadge(icon: Icons.mail_outline_rounded, size: 60.w),
             SizedBox(height: 26.h),

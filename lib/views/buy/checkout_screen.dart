@@ -11,6 +11,7 @@ import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/payment_widgets.dart';
+import '../../widgets/back_arrow.dart';
 
 /// Buy Now, step 2: review and pay by card (Stripe payment sheet).
 class CheckoutScreen extends StatelessWidget {
@@ -61,10 +62,7 @@ class CheckoutScreen extends StatelessWidget {
                       SizedBox(height: AppLayout.top(62)),
                       Row(
                         children: [
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                          ),
+                          const BackArrow(),
                           SizedBox(width: 16.w),
                           Text('Payment', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                         ],

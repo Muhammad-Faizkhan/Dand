@@ -11,6 +11,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/chip_image.dart';
 import '../../widgets/common.dart';
+import '../../widgets/back_arrow.dart';
 
 class TradeMatchesScreen extends StatefulWidget {
   const TradeMatchesScreen({super.key});
@@ -43,10 +44,7 @@ class _TradeMatchesScreenState extends State<TradeMatchesScreen> {
             SizedBox(height: AppLayout.top(63)),
             Row(
               children: [
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                ),
+                const BackArrow(),
                 SizedBox(width: 14.w),
                 Icon(Icons.auto_awesome, size: 17.6.sp, color: AppColors.redSolid),
                 SizedBox(width: 10.w),

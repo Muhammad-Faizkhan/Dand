@@ -17,6 +17,7 @@ import '../../widgets/api_feedback.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/payment_widgets.dart';
+import '../../widgets/back_arrow.dart';
 
 class PlanPaymentScreen extends StatefulWidget {
   const PlanPaymentScreen({super.key, this.plan});
@@ -123,10 +124,7 @@ class _PlanPaymentScreenState extends State<PlanPaymentScreen> {
                   SizedBox(height: AppLayout.top(62)),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                      ),
+                      const BackArrow(),
                       SizedBox(width: 16.w),
                       Text('Payment', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                     ],
@@ -206,10 +204,7 @@ class _PlanPaymentScreenState extends State<PlanPaymentScreen> {
                   SizedBox(height: AppLayout.top(62)),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                      ),
+                      const BackArrow(),
                       SizedBox(width: 16.w),
                       Text('Subscribe', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                     ],

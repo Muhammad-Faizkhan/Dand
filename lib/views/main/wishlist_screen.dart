@@ -9,6 +9,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/chip_grid_card.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../core/utils/responsive.dart';
+import '../../widgets/back_arrow.dart';
 
 class WishlistScreen extends StatelessWidget {
   const WishlistScreen({super.key});
@@ -30,10 +31,7 @@ class WishlistScreen extends StatelessWidget {
                       SizedBox(height: AppLayout.top(60)),
                       Row(
                         children: [
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                          ),
+                          const BackArrow(),
                           SizedBox(width: 16.w),
                           Text('Wishlist', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                           SizedBox(width: 14.w),

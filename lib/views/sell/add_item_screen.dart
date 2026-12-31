@@ -12,6 +12,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/image_source_sheet.dart';
 import '../../widgets/scan_frame.dart';
 import 'chip_camera_screen.dart';
+import '../../widgets/back_arrow.dart';
 
 class AddItemScreen extends StatelessWidget {
   const AddItemScreen({super.key});
@@ -53,10 +54,7 @@ class AddItemScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Icon(Icons.close, size: 21.6.sp, color: AppColors.white),
-                ),
+                BackArrow(icon: Icons.close, size: 21.6.sp),
                 Expanded(
                   child: Center(
                     child: Text('Add Item', style: AppText.h1.copyWith(fontSize: 20.sp)),

@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/upgrade_prompt.dart';
+import '../../widgets/back_arrow.dart';
 
 class PlaceBidScreen extends StatelessWidget {
   const PlaceBidScreen({super.key, required this.item});
@@ -32,10 +33,7 @@ class PlaceBidScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(height: AppLayout.top(65)),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                      ),
+                      const BackArrow(),
                       SizedBox(height: 26.h),
                       Text('Place your bid', style: AppText.h1.copyWith(fontSize: 21.5.sp)),
                       SizedBox(height: 10.h),

@@ -16,6 +16,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../core/utils/responsive.dart';
+import '../../widgets/back_arrow.dart';
 
 const _events = [
   AppAssets.event1,
@@ -406,10 +407,7 @@ class _Header extends StatelessWidget {
       children: [
         Row(
           children: [
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            const BackArrow(),
             SizedBox(width: 16.w),
             Text(
               context.select<UserController, String>((u) => u.live ? u.displayName : 'Tom'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_text_styles.dart';
+import 'back_arrow.dart';
 
 /// Back arrow + page title used by every settings page.
 class SettingsHeader extends StatelessWidget {
@@ -14,10 +15,7 @@ class SettingsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-        ),
+        const BackArrow(),
         SizedBox(width: 16.w),
         Expanded(
           child: Text(title, style: AppText.h1.copyWith(fontSize: 20.5.sp)),

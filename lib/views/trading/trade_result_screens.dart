@@ -12,6 +12,7 @@ import '../../widgets/chip_image.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
 import '../../widgets/success_view.dart';
+import '../../widgets/back_arrow.dart';
 
 /// "Trade offer sent!" — green ring, pending status, follow-up actions.
 class TradeSentScreen extends StatelessWidget {
@@ -79,10 +80,7 @@ class TradeOutcomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: AppLayout.top(66)),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            const BackArrow(),
             SizedBox(height: 34.h),
             Center(
               child: Container(

@@ -15,6 +15,7 @@ import '../../widgets/common.dart';
 import '../../widgets/image_source_sheet.dart';
 import '../../widgets/safety_actions.dart';
 import '../../widgets/busy_tap.dart';
+import '../../widgets/back_arrow.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.user, this.thread});
@@ -158,10 +159,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 14.h),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Icon(Icons.arrow_back, size: 20.sp, color: AppColors.white),
-                    ),
+                    BackArrow(size: 20.sp),
                     SizedBox(width: 14.w),
                     InitialsAvatar(initials: thread.initials, size: 46.w, fontSize: 15),
                     SizedBox(width: 14.w),

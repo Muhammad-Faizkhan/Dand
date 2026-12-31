@@ -16,6 +16,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/api_feedback.dart';
 import '../../widgets/common.dart';
 import '../../widgets/busy_tap.dart';
+import '../../widgets/back_arrow.dart';
 
 class ChoosePlanScreen extends StatefulWidget {
   const ChoosePlanScreen({super.key, this.showBack = true});
@@ -78,12 +79,9 @@ class _ChoosePlanScreenState extends State<ChoosePlanScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showBack) ...[
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 6.h, right: 14.w),
-                      child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                    ),
+                  Padding(
+                    padding: EdgeInsets.only(top: 6.h, right: 14.w),
+                    child: const BackArrow(),
                   ),
                 ],
                 Column(

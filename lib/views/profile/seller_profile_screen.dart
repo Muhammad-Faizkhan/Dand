@@ -19,6 +19,7 @@ import '../../widgets/chip_grid_card.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/safety_actions.dart';
 import '../../core/utils/responsive.dart';
+import '../../widgets/back_arrow.dart';
 
 /// Another collector's public profile.
 class SellerProfileScreen extends StatefulWidget {
@@ -131,10 +132,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                   padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                      ),
+                      const BackArrow(),
                       const Spacer(),
                       if (_live && !isMe && !_unavailable) ...[
                         GestureDetector(

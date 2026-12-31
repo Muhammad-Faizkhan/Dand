@@ -11,6 +11,7 @@ import '../../core/utils/layout.dart';
 import '../../models/models.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/back_arrow.dart';
 
 class ProposeTradeScreen extends StatelessWidget {
   const ProposeTradeScreen({super.key, this.target});
@@ -37,10 +38,7 @@ class ProposeTradeScreen extends StatelessWidget {
                       SizedBox(height: AppLayout.top(62)),
                       Row(
                         children: [
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                          ),
+                          const BackArrow(),
                           SizedBox(width: 16.w),
                           Text('Propose Trade', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                         ],

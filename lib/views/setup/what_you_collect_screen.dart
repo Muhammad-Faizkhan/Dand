@@ -11,6 +11,7 @@ import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../widgets/back_arrow.dart';
 
 /// "What do you collect?" — used both in setup and from Settings.
 class WhatYouCollectScreen extends StatefulWidget {
@@ -70,10 +71,7 @@ class _WhatYouCollectScreenState extends State<WhatYouCollectScreen> {
               children: [
                 SizedBox(height: AppLayout.top(isEdit ? 75 : 127)),
                 if (isEdit) ...[
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                  ),
+                  const BackArrow(),
                   SizedBox(height: 26.h),
                 ],
                 Text('What do you collect?', style: AppText.h1.copyWith(fontSize: 26.sp)),

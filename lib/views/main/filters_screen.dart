@@ -7,6 +7,7 @@ import '../../core/constants/app_text_styles.dart';
 import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/back_arrow.dart';
 
 class FiltersScreen extends StatefulWidget {
   const FiltersScreen({super.key});
@@ -41,10 +42,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                   SizedBox(height: AppLayout.top(62)),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                      ),
+                      const BackArrow(),
                       SizedBox(width: 16.w),
                       Text('Filters', style: AppText.h1.copyWith(fontSize: 20.5.sp)),
                       const Spacer(),

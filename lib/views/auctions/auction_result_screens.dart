@@ -12,6 +12,7 @@ import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
 import '../../widgets/success_view.dart';
+import '../../widgets/back_arrow.dart';
 
 class BidPlacedScreen extends StatelessWidget {
   const BidPlacedScreen({super.key, this.item});
@@ -84,10 +85,7 @@ class AuctionOutcomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: AppLayout.top(66)),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            const BackArrow(),
             SizedBox(height: 32.h),
             Center(
               child: Container(

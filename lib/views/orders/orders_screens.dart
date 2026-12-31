@@ -19,6 +19,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../widgets/upgrade_prompt.dart';
 import '../../widgets/busy_tap.dart';
+import '../../widgets/back_arrow.dart';
 
 /// Segmented pill selector shared by the order screens.
 class SegmentedTabs extends StatelessWidget {
@@ -524,10 +525,7 @@ class ConfirmRequestScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: AppLayout.top(64)),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-                  ),
+                  const BackArrow(),
                   SizedBox(height: 30.h),
                   Center(child: _blueRing()),
                   SizedBox(height: 26.h),
@@ -677,10 +675,7 @@ class RequestResultScreen extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(left: AppLayout.gutter, top: AppLayout.top(64)),
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            child: const BackArrow(),
           ),
           SingleChildScrollView(
             child: Column(

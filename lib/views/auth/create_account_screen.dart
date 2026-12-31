@@ -15,6 +15,7 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/image_source_sheet.dart';
+import '../../widgets/back_arrow.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -57,10 +58,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: AppLayout.top(75)),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            const BackArrow(),
             SizedBox(height: 30.h),
             Text('Create account', style: AppText.h1.copyWith(fontSize: 27.sp)),
             SizedBox(height: 8.h),

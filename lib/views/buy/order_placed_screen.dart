@@ -9,6 +9,7 @@ import '../../core/utils/layout.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/common.dart';
 import '../../widgets/success_view.dart';
+import '../../widgets/back_arrow.dart';
 
 /// Buy Now, step 3. [orderId] comes from checkout.
 class OrderPlacedScreen extends StatelessWidget {
@@ -24,10 +25,7 @@ class OrderPlacedScreen extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(left: AppLayout.gutter, top: AppLayout.top(65)),
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Icon(Icons.arrow_back, size: 20.8.sp, color: AppColors.white),
-            ),
+            child: const BackArrow(),
           ),
           SuccessView(
             topSpace: 170,

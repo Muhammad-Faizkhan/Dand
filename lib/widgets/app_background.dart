@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_assets.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/responsive.dart';
+import 'back_arrow.dart';
 import 'responsive_layout.dart';
 
 /// Space to leave at the bottom for Android's three-button navigation bar, which draws over the app.
@@ -92,10 +93,12 @@ class AppScaffold extends StatelessWidget {
         floatingActionButton: floatingActionButton,
         floatingActionButtonLocation: floatingActionButtonLocation,
         bottomNavigationBar: bottomNavigationBar,
-        body: SafeArea(
-          top: safeAreaTop,
-          bottom: safeAreaBottom ?? (bottomNavigationBar == null && navigationBarInset(context) > 0),
-          child: ResponsiveCanvas(width: contentWidth, child: body),
+        body: BackArrowArea(
+          child: SafeArea(
+            top: safeAreaTop,
+            bottom: safeAreaBottom ?? (bottomNavigationBar == null && navigationBarInset(context) > 0),
+            child: ResponsiveCanvas(width: contentWidth, child: body),
+          ),
         ),
       ),
     );
